@@ -13,12 +13,23 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase.js';
+import { directionsLinks } from '../data/meetupLocation.js';
 import {
   activities,
   purposes,
   eventForm,
   validate,
 } from '../data/invitation.js';
+
+function MeetupDirections({ location }) {
+  const { apple, google } = directionsLinks(location);
+  return (
+    <div className="meetup-map-links" role="group" aria-label="Walking directions">
+      <a href={apple} target="_blank" rel="noopener noreferrer">Apple Maps</a>
+      <a href={google} target="_blank" rel="noopener noreferrer">Google Maps</a>
+    </div>
+  );
+}
 
 function Participants({ ids, host, uid }) {
   const [names, setNames] = useState({});
@@ -440,19 +451,7 @@ function Invitation({ eventId }) {
                     <dt>{label}</dt>
                     <dd>
                       {value}
-                      {eventId && label === 'Location' && (
-                        <>
-                          {' '}
-                          <a
-                            className="meetup-map-link"
-                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(value)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            Open in Maps <small>(new tab)</small>
-                          </a>
-                        </>
-                      )}
+                      {eventId && label === 'Location' && <MeetupDirections location={value} />}
                     </dd>
                   </div>
                 ))}

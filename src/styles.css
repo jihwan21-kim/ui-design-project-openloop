@@ -709,6 +709,41 @@ h1 {
   background: #f4f8fc;
 }
 
+.create-fields .meetup-location-field {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.meetup-location-field > p {
+  margin: 0;
+  color: #435668;
+}
+
+.meetup-campus-map {
+  height: clamp(17rem, 55vw, 21rem);
+  overflow: hidden;
+  border: 1px solid #bccdda;
+  border-radius: 0.75rem;
+  background: #f0f5f8;
+  isolation: isolate;
+  z-index: 0;
+}
+
+.meetup-campus-marker {
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #204e76;
+  box-shadow: 0 1px 4px #112a40aa;
+}
+
+.meetup-campus-marker::after {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: white;
+  content: '';
+}
+
 .meetup-review-hint {
   margin: 0;
   padding: 0.7rem 0.85rem;
@@ -877,12 +912,28 @@ dialog.setup-sheet {
   overflow-wrap: anywhere;
 }
 
-.meetup-map-link {
-  display: table;
-  margin-top: 0.35rem;
+.meetup-map-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.55rem;
+}
+
+.meetup-map-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid #bccdda;
+  border-radius: 0.5rem;
+  background: #f4f8fc;
   color: #204e76;
   font-weight: 650;
-  text-underline-offset: 0.15em;
+  text-decoration: none;
+}
+
+.meetup-map-links a:hover {
+  text-decoration: underline;
 }
 
 .invitation button.meetup-invitation-action {

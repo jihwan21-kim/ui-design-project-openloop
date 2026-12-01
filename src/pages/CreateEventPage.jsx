@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { getAuth, signInAnonymously } from 'firebase/auth';
 import { collection, doc, getDocFromServer } from 'firebase/firestore';
 import { db } from '../firebase.js';
+import MeetupLocationField from '../components/MeetupLocationField.jsx';
 import {
   purposes,
   eventForm,
@@ -11,7 +12,6 @@ import {
 } from '../data/invitation.js';
 
 const activityLabels = { 'Walk between classes': 'Walk', Studying: 'Study' };
-const campusLocations = ['Diana Center Café', 'Butler Library', 'College Walk'];
 
 function Choices({ legend, options, labels = {}, value, onChange }) {
   return (
@@ -212,25 +212,12 @@ export default function CreateEventPage() {
               </div>
               {invalidDate && <small>Choose a future start time to use a shortcut.</small>}
             </fieldset>
-            <label className="form-field">
-              Location (required)
-              <input
-                list="campus-locations"
-                placeholder="Diana Center Café"
-                required
-                value={form.location}
-                onBlur={() => mark('location')}
-                onChange={(e) => update('location', e.target.value)}
-              />
-              {touched.location && !form.location.trim() && (
-                <small className="error">Enter a meeting place.</small>
-              )}
-            </label>
-            <datalist id="campus-locations">
-              {campusLocations.map((place) => (
-                <option key={place} value={place} />
-              ))}
-            </datalist>
+            <MeetupLocationField
+              value={form.location}
+              onChange={(value) => update('location', value)}
+              onBlur={() => mark('location')}
+              error={touched.location && !form.location.trim() ? 'Enter a meeting place.' : ''}
+            />
             <label className="form-field">
               Capacity (required)
               <input
