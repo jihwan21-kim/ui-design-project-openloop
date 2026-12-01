@@ -10,6 +10,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { db } from '../firebase.js';
+import { locationLabel } from '../data/meetupLocation.js';
 import {
   activities,
   availableEvents,
@@ -373,7 +374,7 @@ export default function HomePage() {
             <div>
               <h3>{event.title}</h3>
               <p>
-                {[formatStart(event.startsAt, now), event.location]
+                {[formatStart(event.startsAt, now), locationLabel(event.location)]
                   .filter(Boolean)
                   .join(' · ')}
               </p>

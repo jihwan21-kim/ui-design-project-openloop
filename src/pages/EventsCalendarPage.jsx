@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { getAuth, signInAnonymously } from 'firebase/auth';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../firebase.js';
+import { locationLabel } from '../data/meetupLocation.js';
 import {
   weekDays,
   dateValue,
@@ -216,7 +217,7 @@ export default function EventsCalendarPage() {
               {dayFormat.format(event.start)} · {timeFormat.format(event.start)}{' '}
               · {event.hosting ? 'Hosting' : 'Going'}
             </span>
-            {event.location && <span>{event.location}</span>}
+            {event.location && <span>{locationLabel(event.location)}</span>}
           </Link>
         ))
       )}

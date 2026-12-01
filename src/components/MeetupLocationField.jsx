@@ -1,18 +1,21 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { campusCenter, campusPlaces, locationPoint, pinLocation } from '../data/meetupLocation.js';
+import { campusCenter, campusPlaces, locationLabel, locationPoint, pinLocation } from '../data/meetupLocation.js';
+import { lookupCampusLocation } from '../data/campusGeocoding.js';
 
-function CampusMap({ value, onChange, descriptionId }) {
+function CampusMap({ value, onChange, onPin, descriptionId }) {
   const container = useRef(null);
   const map = useRef(null);
   const selected = useRef(null);
   const change = useRef(onChange);
+  const pick = useRef(onPin);
   const [tilesUnavailable, setTilesUnavailable] = useState(false);
 
   useEffect(() => {
     change.current = onChange;
-  }, [onChange]);
+    pick.current = onPin;
+  }, [onChange, onPin]);
 
   useEffect(() => {
     const instance = L.map(container.current, {
@@ -37,7 +40,7 @@ function CampusMap({ value, onChange, descriptionId }) {
     tiles.on('tileerror', () => setTilesUnavailable(true));
     tiles.on('tileload', () => setTilesUnavailable(false));
     instance.on('click', ({ latlng }) => {
-      change.current(pinLocation(latlng.lat, latlng.lng));
+      pick.current(latlng.lat, latlng.lng);
     });
     const icon = L.divIcon({
       className: 'meetup-campus-marker',
@@ -84,16 +87,48 @@ function CampusMap({ value, onChange, descriptionId }) {
   );
 }
 
-export default function MeetupLocationField({ value, onChange, onBlur, error }) {
+export default function MeetupLocationField({ value, onChange, onLookupChange, onBlur, error }) {
   const id = useId();
+  const request = useRef(null);
+  const [status, setStatus] = useState('');
+
+  useEffect(() => () => request.current?.abort(), []);
+
+  function changeLocation(name) {
+    request.current?.abort();
+    onLookupChange(false);
+    setStatus('');
+    onChange(name);
+  }
+
+  async function selectPin(lat, lng) {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    const { signal } = controller;
+    onChange(pinLocation(lat, lng));
+    onLookupChange(true);
+    setStatus('Looking up the place name…');
+    let label = '';
+    try {
+      label = await lookupCampusLocation(lat, lng, signal);
+    } catch {
+      // The exact pin is still usable if the place-name services are unavailable.
+    }
+    if (signal.aborted) return;
+    if (label) onChange(pinLocation(lat, lng, label));
+    setStatus(label ? 'Location selected from the map.' : 'No place name found. Directions will use the map pin.');
+    onLookupChange(false);
+  }
+
   return (
     <fieldset className="form-section meetup-location-field">
       <legend>Location (required)</legend>
       <p id={id + '-help'}>Choose a campus marker, drop a pin, or type a place name or address.</p>
-      <CampusMap value={value} onChange={onChange} descriptionId={id + '-help'} />
+      <CampusMap value={value} onChange={changeLocation} onPin={selectPin} descriptionId={id + '-help'} />
       <div className="choice-group" role="group" aria-label="Campus locations">
         {campusPlaces.map(({ name }) => (
-          <button type="button" key={name} aria-pressed={value === name} onClick={() => onChange(name)}>
+          <button type="button" key={name} aria-pressed={value === name} onClick={() => changeLocation(name)}>
             {name}
           </button>
         ))}
@@ -103,14 +138,15 @@ export default function MeetupLocationField({ value, onChange, onBlur, error }) 
         <input
           required
           placeholder="e.g. 3015 Broadway, New York, NY"
-          value={value}
+          value={locationLabel(value)}
           onBlur={onBlur}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => changeLocation(event.target.value)}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? id + '-error' : undefined}
         />
       </label>
       {error && <small id={id + '-error'} className="error">{error}</small>}
+      {status && <small role="status">{status}</small>}
     </fieldset>
   );
 }

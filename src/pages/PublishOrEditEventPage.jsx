@@ -13,7 +13,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase.js';
-import { directionsLinks } from '../data/meetupLocation.js';
+import { directionsLinks, locationLabel } from '../data/meetupLocation.js';
 import {
   activities,
   purposes,
@@ -349,7 +349,7 @@ function Invitation({ eventId }) {
                 Location
                 <input
                   required
-                  value={form.location}
+                  value={locationLabel(form.location)}
                   onChange={(e) => update('location', e.target.value)}
                 />
               </label>
@@ -450,7 +450,7 @@ function Invitation({ eventId }) {
                   >
                     <dt>{label}</dt>
                     <dd>
-                      {value}
+                      {label === 'Location' ? locationLabel(value) : value}
                       {eventId && label === 'Location' && <MeetupDirections location={value} />}
                     </dd>
                   </div>

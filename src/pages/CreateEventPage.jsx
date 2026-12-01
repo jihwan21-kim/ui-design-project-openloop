@@ -42,6 +42,7 @@ export default function CreateEventPage() {
   const [touched, setTouched] = useState({});
   const [error, setError] = useState('');
   const [clock, setClock] = useState(() => Date.now());
+  const [lookingUpLocation, setLookingUpLocation] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => setClock(Date.now()), 15000);
@@ -93,7 +94,7 @@ export default function CreateEventPage() {
   const invalidDate = !(new Date(form.start).getTime() > clock);
   const invalidCapacity =
     !Number.isSafeInteger(Number(form.capacity)) || Number(form.capacity) < 1;
-  const issue = validate(form, 1);
+  const issue = lookingUpLocation ? 'Finding the name of your selected location…' : validate(form, 1);
 
   function setDuration(minutes) {
     const start = new Date(form.start).getTime();
@@ -103,6 +104,7 @@ export default function CreateEventPage() {
   }
   function review(event) {
     event.preventDefault();
+    if (lookingUpLocation) return;
     const issueNow = validate(form, 1);
     if (issueNow) {
       setError(issueNow);
@@ -215,6 +217,7 @@ export default function CreateEventPage() {
             <MeetupLocationField
               value={form.location}
               onChange={(value) => update('location', value)}
+              onLookupChange={setLookingUpLocation}
               onBlur={() => mark('location')}
               error={touched.location && !form.location.trim() ? 'Enter a meeting place.' : ''}
             />
