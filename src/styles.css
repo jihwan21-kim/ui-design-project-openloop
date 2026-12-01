@@ -663,10 +663,64 @@ h1 {
   background: #173e60;
 }
 
+.meetup-heading {
+  padding: clamp(1rem, 4vw, 1.75rem);
+  border: 1px solid #cddfec;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #e3eff9, #f7fbff);
+  color: #163650;
+}
+
+.meetup-heading h1 {
+  margin: 0;
+  font-size: clamp(1.65rem, 4.5vw, 2.25rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.meetup-heading p {
+  margin: 0.55rem 0 0;
+}
+
 .create-fields {
   display: grid;
   gap: 1.25rem;
   margin-top: 1.25rem;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border: 1px solid #d6e1eb;
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.create-fields .choice-group button {
+  border-radius: 1.4rem;
+}
+
+.create-fields .choice-group button:enabled:not([aria-pressed='true']):hover {
+  background: #eef5fc;
+}
+
+.create-fields .meetup-duration {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.7rem 0.85rem 0.85rem;
+  border: 1px solid #d6e1eb;
+  border-radius: 0.75rem;
+  background: #f4f8fc;
+}
+
+.meetup-review-hint {
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border-inline-start: 3px solid #7199bd;
+  border-radius: 0.25rem;
+  background: #eef5fc;
+  color: #263f57;
+}
+
+.create-fields > .save-button {
+  min-height: 48px;
+  margin-top: 0;
 }
 .create-fields .form-section legend {
   margin-bottom: 0.5rem;
@@ -806,7 +860,7 @@ dialog.setup-sheet {
 .invitation .publication-status {
   font-weight: 650;
   color: #21633b;
-  margin-bottom: 0.35rem;
+  margin: 0 0 0.35rem;
 }
 .invitation .event-facts {
   display: grid;
@@ -816,8 +870,38 @@ dialog.setup-sheet {
 .invitation .event-facts > div {
   min-width: 0;
   margin: 0;
-  padding: 0;
-  border: 0;
+  padding: 0.85rem;
+  border: 1px solid #d6e1eb;
+  border-radius: 0.75rem;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.meetup-map-link {
+  display: table;
+  margin-top: 0.35rem;
+  color: #204e76;
+  font-weight: 650;
+  text-underline-offset: 0.15em;
+}
+
+.invitation button.meetup-invitation-action {
+  min-height: 44px;
+  background: #204e76;
+  color: #fff;
+  font-weight: 650;
+}
+
+.invitation button.meetup-invitation-action:disabled {
+  background: #e4eef7;
+  color: #435668;
+  cursor: default;
+}
+
+@media (max-width: 360px) {
+  .invitation .event-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .ol-calendar .choice-group button[aria-pressed='true'] {
   color: white;

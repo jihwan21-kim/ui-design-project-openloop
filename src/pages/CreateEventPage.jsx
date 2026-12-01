@@ -121,7 +121,10 @@ export default function CreateEventPage() {
 
   return (
     <section className="create-meetup">
-      <h1>Create a Meetup</h1>
+      <header className="meetup-heading">
+        <h1>Create a Meetup</h1>
+        <p>Turn a free block into an easy plan.</p>
+      </header>
       {gate === 'loading' && <p role="status">Checking your profile…</p>}
       {error && (
         <p role="alert" className="error">
@@ -134,12 +137,10 @@ export default function CreateEventPage() {
       {gate === 'profile' && (
         <>
           <p>Set up your profile first.</p>
-          <Link to="/profile">Set up profile</Link>
+          <Link className="primary-action" to="/profile">Set up profile</Link>
         </>
       )}
       {gate === 'ready' && (
-        <>
-          <p>Turn a free block into an easy plan.</p>
           <form onSubmit={review} className="create-fields">
             <Choices
               legend="Activity"
@@ -187,7 +188,7 @@ export default function CreateEventPage() {
                 <small className="error">Choose a future date and time.</small>
               )}
             </label>
-            <fieldset className="form-section">
+            <fieldset className="form-section meetup-duration">
               <legend>End time (optional)</legend>
               <label className="form-field">
                 End date and time
@@ -209,7 +210,7 @@ export default function CreateEventPage() {
                   </button>
                 ))}
               </div>
-              <small>Choose a start time to use a duration shortcut.</small>
+              {invalidDate && <small>Choose a future start time to use a shortcut.</small>}
             </fieldset>
             <label className="form-field">
               Location (required)
@@ -262,8 +263,8 @@ export default function CreateEventPage() {
               Show purpose on the public invitation
             </label>
             {issue && (
-              <p id="meetup-review-hint" className="muted">
-                Before reviewing, resolve this issue: {issue}
+              <p id="meetup-review-hint" className="meetup-review-hint">
+                {issue}
               </p>
             )}
             <button
@@ -275,7 +276,6 @@ export default function CreateEventPage() {
               Review &amp; Publish Meetup
             </button>
           </form>
-        </>
       )}
     </section>
   );

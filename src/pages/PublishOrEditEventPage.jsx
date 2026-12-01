@@ -273,8 +273,11 @@ function Invitation({ eventId }) {
           : 'Back to creation'}
       </Link>
 
-      {host && <p className="publication-status">Event is published</p>}
-      <h1>{eventId ? event?.title || 'Event details' : 'Review invitation'}</h1>
+      <header className="meetup-heading">
+        {host && <p className="publication-status">Event is published</p>}
+        <h1>{eventId ? event?.title || 'Event details' : 'Review invitation'}</h1>
+        {form?.activity && !editing && <p className="event-activity">{form.activity}</p>}
+      </header>
       {error && <p role="alert">{error}</p>}
       <p role="status">{status}</p>
       {!form && !error && (
@@ -394,7 +397,6 @@ function Invitation({ eventId }) {
           </form>
         ) : (
           <>
-            <p className="event-activity">{form.activity}</p>
             <dl className="event-facts">
               {Object.entries({
                 ...(!eventId && { 'Meetup title': form.title }),
@@ -442,6 +444,7 @@ function Invitation({ eventId }) {
                         <>
                           {' '}
                           <a
+                            className="meetup-map-link"
                             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(value)}`}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -480,6 +483,7 @@ function Invitation({ eventId }) {
               </>
             ) : eventId ? (
               <button
+                className="meetup-invitation-action"
                 disabled={busy || started || (!going && full)}
                 onClick={changeRsvp}
               >
@@ -494,7 +498,7 @@ function Invitation({ eventId }) {
                   : 'Join event'}
               </button>
             ) : (
-              <button disabled={busy} onClick={save}>
+              <button className="meetup-invitation-action" disabled={busy} onClick={save}>
                 {busy ? 'Publishing…' : 'Publish meetup'}
               </button>
             )}
