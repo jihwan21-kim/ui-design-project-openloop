@@ -14,7 +14,10 @@ import {
   activities,
   availableEvents,
   formatStart,
+  freeBlockRange,
+  recommendedEvents,
 } from '../data/homeEvents.js';
+import { localDateTime } from '../data/invitation.js';
 
 function ProfileSetupSheet({ dismiss, openProfile }) {
   const ref = useRef(null);
@@ -163,6 +166,14 @@ export default function HomePage() {
   const [expanded, setExpanded] = useState(Boolean(state?.expanded));
   const [panel, setPanel] = useState(null);
   const [now, setNow] = useState(() => new Date());
+  const [freeBlock, setFreeBlock] = useState(() => state?.freeBlock || {
+    date: localDateTime(new Date()).slice(0, 10),
+    start: '',
+    end: '',
+    interest: '',
+  });
+  const [matchedBlock, setMatchedBlock] = useState(state?.matchedBlock || null);
+  const [matchError, setMatchError] = useState('');
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 15000);
@@ -245,6 +256,31 @@ export default function HomePage() {
   );
   const count = Number(setup) + Number(created) + Number(joined);
   const filtered = availableEvents(all, activity, time, now, uid);
+  const profileInterests = Array.isArray(profile?.interests) ? profile.interests : [];
+  const matchInterests = matchedBlock?.interest ? [matchedBlock.interest] : profileInterests;
+  const matches = matchedBlock ? recommendedEvents(all, matchedBlock, matchInterests, now, uid) : [];
+
+  function updateFreeBlock(field, value) {
+    setFreeBlock((previous) => ({ ...previous, [field]: value }));
+    setMatchedBlock(null);
+    setMatchError('');
+  }
+
+  function findRecommendations(event) {
+    event.preventDefault();
+    const range = freeBlockRange(freeBlock);
+    if (!range || range.to <= now) {
+      setMatchError('Choose a free block that ends after it starts and has time remaining.');
+      return;
+    }
+    if (!freeBlock.interest && !profileInterests.length) {
+      setMatchError('Choose an interest to find matching meetups.');
+      return;
+    }
+    setMatchError('');
+    setMatchedBlock(freeBlock);
+  }
+
   function createInvitation() {
     if (setup) navigate('/create');
     else setPanel('setup');
@@ -329,6 +365,72 @@ export default function HomePage() {
             Friends
           </button>
         </div>
+      </section>
+
+      <section className="home-recommendations" aria-labelledby="home-recommendation-title">
+        <h2 id="home-recommendation-title">Recommended for you</h2>
+        <p>Find a meetup that starts during a free block and matches your interests.</p>
+        <form onSubmit={findRecommendations} className="free-block-form">
+          <label className="form-field free-block-date">
+            Free block date
+            <input type="date" required value={freeBlock.date}
+              min={localDateTime(now).slice(0, 10)}
+              onInput={(e) => updateFreeBlock('date', e.target.value)} />
+          </label>
+          <label className="form-field">
+            From
+            <input type="time" required value={freeBlock.start}
+              onInput={(e) => updateFreeBlock('start', e.target.value)} />
+          </label>
+          <label className="form-field">
+            To
+            <input type="time" required value={freeBlock.end}
+              onInput={(e) => updateFreeBlock('end', e.target.value)} />
+          </label>
+          <label className="form-field free-block-date">
+            Interest
+            <select value={freeBlock.interest}
+              onChange={(e) => updateFreeBlock('interest', e.target.value)}>
+              <option value="">
+                {profileInterests.length ? 'My profile interests' : 'Choose an interest'}
+              </option>
+              {activities.map((option) => <option key={option}>{option}</option>)}
+            </select>
+          </label>
+          <button className="home-primary" type="submit" disabled={!ready}>
+            Find meetups
+          </button>
+        </form>
+        {matchError && <p className="error" role="alert">{matchError}</p>}
+        {matchedBlock && ready && (
+          <p role="status">
+            {matches.length === 0
+              ? 'No meetups match this free block and interest yet.'
+              : matches.length + (matches.length === 1 ? ' meetup matches.' : ' meetups match.')}
+          </p>
+        )}
+        {matches.map((event) => (
+          <article className="home-event home-row" key={event.id}>
+            <div>
+              <h3>{event.title}</h3>
+              <p>{formatStart(event.startsAt, now)} · {event.location}</p>
+              <small>{event.activity}</small>
+            </div>
+            <button
+              type="button"
+              aria-label={'View recommended meetup ' + event.title}
+              onClick={() => navigate('/publish/' + encodeURIComponent(event.id), {
+                state: {
+                  from: '/',
+                  home: { activity, time, expanded, freeBlock, matchedBlock },
+                  recommendation: { ...matchedBlock, activity: event.activity },
+                },
+              })}
+            >
+              View
+            </button>
+          </article>
+        ))}
       </section>
 
       <section ref={publicSection} tabIndex={-1}>

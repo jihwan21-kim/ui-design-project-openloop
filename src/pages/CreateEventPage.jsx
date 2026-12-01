@@ -12,11 +12,24 @@ import {
 
 const activityLabels = { 'Walk between classes': 'Walk', Studying: 'Study' };
 const campusLocations = ['Diana Center Café', 'Butler Library', 'College Walk'];
+const draftStorageError = 'Couldn’t save your draft in this tab. Check browser storage and try again.';
 
-function Choices({ legend, options, labels = {}, value, onChange }) {
+function quickMeetup(form) {
+  const activity = activityLabels[form.activity] || form.activity;
+  return {
+    ...form,
+    title: form.title.trim() || (activity ? activity + ' near campus' : ''),
+    capacity: form.capacity || '4',
+    purpose: form.purpose || (['Studying', 'Library'].includes(form.activity)
+      ? 'Study together'
+      : 'Casual company'),
+  };
+}
+
+function Choices({ legend, options, labels = {}, value, onChange, required = false }) {
   return (
     <fieldset className="form-section">
-      <legend>{legend} (required)</legend>
+      <legend>{legend}{required ? ' (required)' : ''}</legend>
       <div className="choice-group">
         {options.map((option) => (
           <button
@@ -40,6 +53,8 @@ export default function CreateEventPage() {
   const [draft, setDraft] = useState(null);
   const [form, setForm] = useState(() => eventForm({}));
   const [touched, setTouched] = useState({});
+  const [draftStatus, setDraftStatus] = useState('');
+  const [draftError, setDraftError] = useState('');
   const [error, setError] = useState('');
   const [clock, setClock] = useState(() => Date.now());
 
@@ -64,10 +79,16 @@ export default function CreateEventPage() {
         return;
       }
       const key = 'openloop:draft:' + user.uid;
-      const raw = sessionStorage.getItem(key);
-      const saved = raw ? JSON.parse(raw) : null;
+      let saved;
+      try {
+        const raw = sessionStorage.getItem(key);
+        saved = raw ? JSON.parse(raw) : null;
+      } catch {
+        setDraftError('Couldn’t restore the saved draft in this tab.');
+      }
       setDraft({ key, id: saved?.id || doc(collection(db, 'events')).id });
-      setForm({ ...eventForm({}), ...saved?.form });
+      setForm({ ...eventForm({}), ...(saved?.input || saved?.form) });
+      if (saved?.form) setDraftStatus('Draft restored.');
       setGate('ready');
     }
     load().catch((err) => {
@@ -81,9 +102,27 @@ export default function CreateEventPage() {
     };
   }, [attempt]);
 
+  function storeDraft(nextForm, input) {
+    sessionStorage.setItem(draft.key, JSON.stringify({
+      id: draft.id,
+      form: nextForm,
+      input,
+      readyForReview: Boolean(input),
+    }));
+  }
+
   function update(field, value) {
-    setForm((previous) => ({ ...previous, [field]: value }));
+    const nextForm = { ...form, [field]: value };
+    setForm(nextForm);
     setError('');
+    try {
+      storeDraft(nextForm);
+      setDraftError('');
+      setDraftStatus('Draft saved in this tab.');
+    } catch {
+      setDraftStatus('');
+      setDraftError(draftStorageError);
+    }
   }
 
   function mark(field) {
@@ -91,24 +130,23 @@ export default function CreateEventPage() {
   }
 
   const invalidDate = !(new Date(form.start).getTime() > clock);
+  const readyToReview = quickMeetup(form);
   const invalidCapacity =
-    !Number.isSafeInteger(Number(form.capacity)) || Number(form.capacity) < 1;
-  const issue = validate(form, 1);
+    !Number.isSafeInteger(Number(readyToReview.capacity)) || Number(readyToReview.capacity) < 1;
+  const issue = validate(readyToReview, 1);
   function review(event) {
     event.preventDefault();
-    const issueNow = validate(form, 1);
+    const issueNow = validate(readyToReview, 1);
     if (issueNow) {
       setError(issueNow);
       return;
     }
     try {
-      // PublishPage consumes this same user-scoped key and reuses the draft ID.
-      sessionStorage.setItem(draft.key, JSON.stringify({ id: draft.id, form }));
+      // The review page reads the same user-scoped draft with the defaults applied.
+      storeDraft(readyToReview, form);
       navigate('/publish');
     } catch {
-      setError(
-        'Couldn’t keep this draft in the tab. Check browser storage and try again.'
-      );
+      setError(draftStorageError);
     }
   }
 
@@ -132,38 +170,16 @@ export default function CreateEventPage() {
       )}
       {gate === 'ready' && (
         <>
-          <p>Turn a free block into an easy plan.</p>
+          <p>Choose an activity, time, and place. OpenLoop fills in the rest.</p>
           <form onSubmit={review} className="create-fields">
             <Choices
               legend="Activity"
+              required
               options={['Lunch', 'Coffee', 'Walk between classes', 'Studying']}
               labels={activityLabels}
               value={form.activity}
               onChange={(value) => update('activity', value)}
             />
-            <label className="form-field">
-              Meetup title (required)
-              <input
-                required
-                value={form.title}
-                placeholder="Lunch near campus"
-                onBlur={() => mark('title')}
-                onChange={(e) => update('title', e.target.value)}
-              />
-              {touched.title && !form.title.trim() && (
-                <small className="error">Enter a meetup title.</small>
-              )}
-            </label>
-            <label className="form-field">
-              Description (optional)
-              <textarea
-                rows={3}
-                maxLength={160}
-                value={form.description}
-                onChange={(e) => update('description', e.target.value)}
-              />
-              <small>{form.description.length} / 160 characters</small>
-            </label>
             <label className="form-field">
               Date and time (required)
               <input
@@ -174,7 +190,7 @@ export default function CreateEventPage() {
                 )}
                 value={form.start}
                 onBlur={() => mark('start')}
-                onChange={(e) => update('start', e.target.value)}
+                onInput={(e) => update('start', e.target.value)}
               />
               {touched.start && invalidDate && (
                 <small className="error">Choose a future date and time.</small>
@@ -199,37 +215,63 @@ export default function CreateEventPage() {
                 <option key={place} value={place} />
               ))}
             </datalist>
-            <label className="form-field">
-              Capacity (required)
-              <input
-                type="number"
-                required
-                min="1"
-                step="1"
-                value={form.capacity}
-                onBlur={() => mark('capacity')}
-                onChange={(e) => update('capacity', e.target.value)}
-              />
-              <small>Group size includes you, the host.</small>
-              {touched.capacity && invalidCapacity && (
-                <small className="error">Enter a positive whole number.</small>
-              )}
-            </label>
-            <Choices
-              legend="Meetup purpose"
-              options={purposes}
-              value={form.purpose}
-              onChange={(value) => update('purpose', value)}
-            />
-            <label className="checkbox-row">
-              <input
-                type="checkbox"
-                role="switch"
-                checked={form.sharePurpose}
-                onChange={(e) => update('sharePurpose', e.target.checked)}
-              />{' '}
-              Show purpose on the public invitation
-            </label>
+            <details className="quick-create-options">
+              <summary>More options</summary>
+              <div className="quick-create-extra">
+                <label className="form-field">
+                  Meetup title
+                  <input
+                    value={form.title}
+                    placeholder={readyToReview.title || 'Choose an activity for a suggested title'}
+                    onChange={(e) => update('title', e.target.value)}
+                  />
+                  <small>Leave blank to use the suggested title.</small>
+                </label>
+                <label className="form-field">
+                  Description (optional)
+                  <textarea
+                    rows={3}
+                    maxLength={160}
+                    value={form.description}
+                    onChange={(e) => update('description', e.target.value)}
+                  />
+                  <small>{form.description.length} / 160 characters</small>
+                </label>
+                <label className="form-field">
+                  Capacity
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={form.capacity}
+                    placeholder="4"
+                    onBlur={() => mark('capacity')}
+                    onChange={(e) => update('capacity', e.target.value)}
+                  />
+                  <small>Defaults to 4 people, including you.</small>
+                  {touched.capacity && invalidCapacity && (
+                    <small className="error">Enter a positive whole number.</small>
+                  )}
+                </label>
+                <Choices
+                  legend="Meetup purpose"
+                  options={purposes}
+                  value={readyToReview.purpose}
+                  onChange={(value) => update('purpose', value)}
+                />
+                <label className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={form.sharePurpose}
+                    onChange={(e) => update('sharePurpose', e.target.checked)}
+                  />
+                  Show purpose on the public invitation
+                </label>
+              </div>
+            </details>
+            {draftError && <p className="error" role="alert">{draftError}</p>}
+            <p className="draft-status" role="status">{draftStatus}</p>
             <button
               type="submit"
               className="save-button"

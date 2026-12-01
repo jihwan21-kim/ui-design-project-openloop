@@ -17,8 +17,10 @@ import {
   activities,
   purposes,
   eventForm,
+  invitationCalendar,
   validate,
 } from '../data/invitation.js';
+import { recommendationReason } from '../data/homeEvents.js';
 
 function Participants({ ids, host, uid }) {
   const [names, setNames] = useState({});
@@ -84,6 +86,7 @@ function Invitation({ eventId }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
+  const [shareUrl, setShareUrl] = useState('');
   const savedPurpose = useRef('');
   const [draftId, setDraftId] = useState('');
   const [loaded, setLoaded] = useState(false);
@@ -101,7 +104,7 @@ function Invitation({ eventId }) {
         const draft = JSON.parse(
           sessionStorage.getItem('openloop:draft:' + user.uid) || 'null'
         );
-        if (draft?.id && draft.form) {
+        if (draft?.id && draft.form && draft.readyForReview !== false) {
           setDraftId(draft.id);
           setForm(draft.form);
         }
@@ -174,6 +177,35 @@ function Invitation({ eventId }) {
   const ids = event?.attendeeIds || (uid ? [uid] : []);
   const host = Boolean(event && event.creatorId === uid);
   const going = ids.includes(uid);
+  const publicEvent = event?.visibility === 'public';
+  const startDate = event?.startsAt?.toDate();
+  const canExportCalendar = event && (host || going) && startDate;
+  const matchReason = publicEvent && recommendationReason(startDate, event.activity, state?.recommendation);
+
+  const calendarLink = canExportCalendar
+    ? 'data:text/calendar;charset=utf-8,' + encodeURIComponent(invitationCalendar(eventId, event))
+    : '';
+
+  async function copyLink() {
+    const path = '/publish/' + encodeURIComponent(eventId);
+    let url = new URL(path, window.location.origin);
+    if (window.location.hostname.endsWith('.webcontainer.io')) {
+      // The preview host belongs to this WebContainer session.
+      url = new URL(
+        import.meta.env.VITE_STACKBLITZ_PROJECT_URL ||
+          'https://stackblitz.com/github/jihwan21-kim/ui-design-project-openloop'
+      );
+      url.searchParams.set('initialpath', path);
+    }
+    setShareUrl(url.href);
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setStatus('Invitation link copied.');
+    } catch {
+      setStatus('Select and copy the invitation link below.');
+    }
+  }
+
   const started = event?.startsAt?.toMillis() <= now;
   const full = event && ids.length >= event.capacity;
   async function changeRsvp() {
@@ -394,6 +426,7 @@ function Invitation({ eventId }) {
           </form>
         ) : (
           <>
+            {matchReason && <p className="invitation-match">{matchReason}</p>}
             <p className="event-activity">{form.activity}</p>
             <dl className="event-facts">
               {Object.entries({
@@ -477,6 +510,22 @@ function Invitation({ eventId }) {
               <button disabled={busy} onClick={save}>
                 {busy ? 'Publishing…' : 'Publish meetup'}
               </button>
+            )}
+            {(canExportCalendar || publicEvent) && (
+              <div className="invitation-actions invitation-utilities">
+                {calendarLink && (
+                  <a className="invitation-download" href={calendarLink} download="openloop-meetup.ics">
+                    Add to calendar
+                  </a>
+                )}
+                {publicEvent && <button type="button" onClick={copyLink}>Copy link</button>}
+              </div>
+            )}
+            {publicEvent && shareUrl && (
+              <label className="form-field invitation-share-link">
+                Public invitation link
+                <input readOnly value={shareUrl} onFocus={(event) => event.target.select()} />
+              </label>
             )}
           </>
         ))}

@@ -878,3 +878,82 @@ dialog.setup-sheet {
   background: #e4eef7;
   color: #173e60;
 }
+
+.quick-create-options,
+.home-recommendations {
+  padding: 1rem;
+  border: 1px solid #d5dce1;
+  border-radius: 0.65rem;
+  background: white;
+}
+
+.quick-create-options summary {
+  padding-block: 0.25rem;
+  cursor: pointer;
+  font-weight: 650;
+  color: #173e60;
+}
+
+.quick-create-extra {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.draft-status {
+  margin: 0;
+  color: #21633b;
+  font-size: 0.875rem;
+}
+
+.draft-status:empty {
+  display: none;
+}
+
+.free-block-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.free-block-date,
+.free-block-form > button {
+  grid-column: 1 / -1;
+}
+
+.free-block-form > button {
+  justify-self: start;
+}
+
+.invitation-match {
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.5rem;
+  background: #e4eef7;
+  color: #173e60;
+}
+
+.invitation-utilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.invitation-utilities,
+.invitation-share-link {
+  margin-top: 0.7rem;
+}
+
+.invitation-download {
+  display: inline-flex;
+  flex: 1 1 9rem;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid #89949f;
+  border-radius: 0.5rem;
+  background: white;
+  color: #173e60;
+  font-weight: 650;
+  text-decoration: none;
+}

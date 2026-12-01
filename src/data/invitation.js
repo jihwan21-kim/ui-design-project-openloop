@@ -22,3 +22,51 @@ export function validate(form, seats, originalStart) {
   if (!Number.isSafeInteger(Number(form.capacity)) || Number(form.capacity) < Math.max(1, seats)) return "Capacity must cover everyone already attending.";
   return "";
 }
+
+const calendarEncoding = new TextEncoder();
+
+function calendarText(value) {
+  return String(value || '')
+    .replace(/\\/g, '\\\\')
+    .replace(/\r\n|\r|\n/g, '\\n')
+    .replace(/([;,])/g, '\\$1');
+}
+
+function calendarDate(value) {
+  return value.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+}
+
+function foldCalendarLine(line) {
+  let output = '';
+  let size = 0;
+  for (const character of line) {
+    const length = calendarEncoding.encode(character).length;
+    if (size + length > 75) {
+      output += '\r\n ';
+      size = 1;
+    }
+    output += character;
+    size += length;
+  }
+  return output;
+}
+
+export function invitationCalendar(id, event, now = new Date()) {
+  const end = event.endsAt?.toDate();
+  const start = event.startsAt.toDate();
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//OpenLoop//Meetup Calendar//EN',
+    'BEGIN:VEVENT',
+    'UID:' + encodeURIComponent(id) + '@openloop',
+    'DTSTAMP:' + calendarDate(now),
+    'DTSTART:' + calendarDate(start),
+    ...(end && end > start ? ['DTEND:' + calendarDate(end)] : []),
+    'SUMMARY:' + calendarText(event.title),
+    'LOCATION:' + calendarText(event.location),
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ];
+  return lines.map(foldCalendarLine).join('\r\n') + '\r\n';
+}
