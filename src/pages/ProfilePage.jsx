@@ -277,13 +277,11 @@ export default function ProfilePage() {
               </select>
             </label>
 
-            <fieldset className="profile-section">
-              <legend className="section-legend">
-                <span className="section-heading-row">
-                  <span>Degree</span>
-                  {visibilitySwitch('degree', 'Degree')}
-                </span>
-              </legend>
+            <fieldset className="profile-section" aria-labelledby="profile-degree-heading">
+              <div className="section-heading-row">
+                <h2 className="form-group-title" id="profile-degree-heading">Degree</h2>
+                {visibilitySwitch('degree', 'Degree')}
+              </div>
               <div className="profile-choices">
                 {degrees.map((degree) => (
                   <button
@@ -300,13 +298,11 @@ export default function ProfilePage() {
               </div>
             </fieldset>
 
-            <fieldset className="profile-section">
-              <legend className="section-legend">
-                <span className="section-heading-row">
-                  <span>Status</span>
-                  {visibilitySwitch('statuses', 'Status')}
-                </span>
-              </legend>
+            <fieldset className="profile-section" aria-labelledby="profile-status-heading">
+              <div className="section-heading-row">
+                <h2 className="form-group-title" id="profile-status-heading">Status</h2>
+                {visibilitySwitch('statuses', 'Status')}
+              </div>
               {statuses.map((status) => (
                 <label className="profile-check" key={status}>
                   <input
@@ -319,13 +315,11 @@ export default function ProfilePage() {
               ))}
             </fieldset>
 
-            <fieldset className="profile-section">
-              <legend className="section-legend">
-                <span className="section-heading-row">
-                  <span>Activity interests</span>
-                  {visibilitySwitch('interests', 'Activity interests')}
-                </span>
-              </legend>
+            <fieldset className="profile-section" aria-labelledby="profile-interests-heading">
+              <div className="section-heading-row">
+                <h2 className="form-group-title" id="profile-interests-heading">Activity interests</h2>
+                {visibilitySwitch('interests', 'Activity interests')}
+              </div>
               <div className="profile-choices">
                 {interests.map((interest) => (
                   <button

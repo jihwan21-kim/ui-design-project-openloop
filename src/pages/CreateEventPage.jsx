@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getAuth, signInAnonymously } from 'firebase/auth';
 import { collection, doc, getDocFromServer } from 'firebase/firestore';
@@ -26,10 +26,11 @@ function quickMeetup(form) {
   };
 }
 
-function Choices({ legend, options, labels = {}, value, onChange, required = false }) {
+function Choices({ title, options, labels = {}, value, onChange }) {
+  const heading = useId();
   return (
-    <fieldset className="form-section">
-      <legend>{legend}{required ? ' (required)' : ''}</legend>
+    <fieldset className="form-section" aria-labelledby={heading}>
+      <h2 id={heading} className="form-group-title">{title}</h2>
       <div className="choice-group">
         {options.map((option) => (
           <button
@@ -152,7 +153,10 @@ export default function CreateEventPage() {
 
   return (
     <section className="create-meetup">
-      <h1>Create a Meetup</h1>
+      <header className="design-page-heading">
+        <h1>Create a Meetup</h1>
+        {gate === 'ready' && <p>Choose an activity, time, and place. OpenLoop fills in the rest.</p>}
+      </header>
       {gate === 'loading' && <p role="status">Checking your profile…</p>}
       {error && (
         <p role="alert" className="error">
@@ -170,11 +174,9 @@ export default function CreateEventPage() {
       )}
       {gate === 'ready' && (
         <>
-          <p>Choose an activity, time, and place. OpenLoop fills in the rest.</p>
           <form onSubmit={review} className="create-fields">
             <Choices
-              legend="Activity"
-              required
+              title="Activity (required)"
               options={['Lunch', 'Coffee', 'Walk between classes', 'Studying']}
               labels={activityLabels}
               value={form.activity}
@@ -254,7 +256,7 @@ export default function CreateEventPage() {
                   )}
                 </label>
                 <Choices
-                  legend="Meetup purpose"
+                  title="Meetup purpose"
                   options={purposes}
                   value={readyToReview.purpose}
                   onChange={(value) => update('purpose', value)}

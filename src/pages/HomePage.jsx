@@ -156,6 +156,7 @@ export default function HomePage() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const publicSection = useRef(null);
+  const recommendationSection = useRef(null);
   const [uid, setUid] = useState('');
   const [profile, setProfile] = useState(null);
   const [events, setEvents] = useState(null);
@@ -302,21 +303,19 @@ export default function HomePage() {
 
   return (
     <div className="openloop-home">
-      <header>
-        <h1>Short plans with classmates nearby. No group chat needed.</h1>
-        <p>
-          {setup
-            ? 'Welcome back, ' +
-              profile.displayName.trim().split(/\s+/)[0] +
-              '.'
-            : 'Short plans with classmates nearby. No group chat required.'}
-        </p>
-        <div className="home-intro">
-          <span aria-hidden="true">🥪</span>
-          <p>
-            Post a lunch, walk, or study plan. Classmates nearby can join, and
-            the plan closes once it ends.
-          </p>
+      <header className="home-hero">
+        <div className="hero-content">
+          <h1>Make time<br />to meet.</h1>
+          <p>Find classmates for lunch, a walk, or a study break between classes.</p>
+          <div className="hero-actions">
+            <button className="hero-find" type="button" onClick={() => {
+              recommendationSection.current?.scrollIntoView({ block: 'start' });
+              recommendationSection.current?.focus({ preventScroll: true });
+            }}>Find a meetup</button>
+            <button className="hero-create" type="button" disabled={profile === null} onClick={createInvitation}>
+              <span aria-hidden="true">＋</span> Create invite
+            </button>
+          </div>
         </div>
       </header>
 
@@ -328,48 +327,9 @@ export default function HomePage() {
       )}
       {!ready && !error && <p role="status">Loading Home…</p>}
 
-      {ready && count < 3 && (
-        <section className="home-checklist">
-          <div className="home-row">
-            <h2>Get started</h2>
-            <span>{count} of 3 done</span>
-          </div>
-          <ol>
-            {steps.map(([label, action, done, onClick], index) => (
-              <li key={label}>
-                <span className="home-step" aria-hidden="true">
-                  {done ? '✓' : index + 1}
-                </span>
-                <span>{label}</span>
-                <button
-                  className={index === 0 && !done ? 'home-primary' : ''}
-                  disabled={done}
-                  onClick={onClick}
-                >
-                  {done ? 'Done' : action}
-                </button>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-
-      <section>
-        <h2>Quick access</h2>
-        <div className="home-actions">
-          <button disabled={profile === null} onClick={createInvitation}>
-            Create invitation
-          </button>
-          <button onClick={() => navigate('/events')}>My calendar</button>
-          <button disabled={!ready} onClick={() => setPanel('friends')}>
-            Friends
-          </button>
-        </div>
-      </section>
-
-      <section className="home-recommendations" aria-labelledby="home-recommendation-title">
+      <section ref={recommendationSection} tabIndex={-1} className="home-recommendations" aria-labelledby="home-recommendation-title">
         <h2 id="home-recommendation-title">Recommended for you</h2>
-        <p>Find a meetup that starts during a free block and matches your interests.</p>
+        <p>See what fits your free time and interests.</p>
         <form onSubmit={findRecommendations} className="free-block-form">
           <label className="form-field free-block-date">
             Free block date
@@ -412,9 +372,9 @@ export default function HomePage() {
         {matches.map((event) => (
           <article className="home-event home-row" key={event.id}>
             <div>
+              <span className="home-event-tag">{event.activity}</span>
               <h3>{event.title}</h3>
               <p>{formatStart(event.startsAt, now)} · {event.location}</p>
-              <small>{event.activity}</small>
             </div>
             <button
               type="button"
@@ -433,8 +393,8 @@ export default function HomePage() {
         ))}
       </section>
 
-      <section ref={publicSection} tabIndex={-1}>
-        <h2>Public events near you</h2>
+      <section className="home-browse" ref={publicSection} tabIndex={-1}>
+        <h2>Open invitations</h2>
         {state?.notice && <p role="status">{state.notice}</p>}
         <div className="home-actions">
           <select
@@ -473,6 +433,7 @@ export default function HomePage() {
         {(expanded ? filtered : filtered.slice(0, 3)).map((event) => (
           <article className="home-event home-row" key={event.id}>
             <div>
+              <span className="home-event-tag">{event.activity}</span>
               <h3>{event.title}</h3>
               <p>
                 {[formatStart(event.startsAt, now), event.location]
@@ -487,7 +448,7 @@ export default function HomePage() {
               aria-label={'View ' + event.title}
               onClick={() => {
                 navigate('/publish/' + encodeURIComponent(event.id), {
-                  state: { from: '/', home: { activity, time, expanded } },
+                  state: { from: '/', home: { activity, time, expanded, freeBlock, matchedBlock } },
                 });
               }}
             >
@@ -504,6 +465,35 @@ export default function HomePage() {
           </button>
         )}
       </section>
+
+      {ready && count < 3 && (
+        <section className="home-checklist">
+          <div className="home-row">
+            <h2>Get started</h2>
+            <span>{count} of 3 done</span>
+          </div>
+          <ol>
+            {steps.map(([label, action, done, onClick], index) => (
+              <li key={label}>
+                <span className="home-step" aria-hidden="true">
+                  {done ? '✓' : index + 1}
+                </span>
+                <span>{label}</span>
+                <button
+                  className={index === 0 && !done ? 'home-primary' : ''}
+                  disabled={done}
+                  onClick={onClick}
+                >
+                  {done ? 'Done' : action}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      <div className="home-friends">
+        <button type="button" disabled={!ready} onClick={() => setPanel('friends')}>Friends from past meetups</button>
+      </div>
 
       {panel === 'setup' && (
         <ProfileSetupSheet
