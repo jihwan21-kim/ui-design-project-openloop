@@ -513,3 +513,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Location check */
+
+.cr-place-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #2f7a54;
+}

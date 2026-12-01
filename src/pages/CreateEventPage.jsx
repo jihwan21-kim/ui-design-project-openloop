@@ -9,12 +9,14 @@ import {
   localDateTime,
   validate,
 } from '../data/invitation.js';
+import { campusPlaceNames, matchCampusPlace } from '../data/campusPlaces.js';
 import './CreateEventPage.css';
 
 const activityOptions = ['Lunch', 'Coffee', 'Walk between classes', 'Studying'];
 const activityLabels = { 'Walk between classes': 'Walk', Studying: 'Study' };
-const campusLocations = ['Diana Center Café', 'Butler Library', 'College Walk'];
 const DESCRIPTION_LIMIT = 160;
+const LOCATION_ISSUE =
+  'Use a real campus building in the location, like “Butler Library, 2nd floor”.';
 
 // form.start is "YYYY-MM-DDTHH:mm". The page shows date and time as two inputs.
 function splitStart(start) {
@@ -57,13 +59,7 @@ function ActivityIcon({ activity }) {
 
 function BackIcon() {
   return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      {...iconProps}
-      strokeWidth="2"
-    >
+    <svg width="22" height="22" viewBox="0 0 24 24" {...iconProps} strokeWidth="2">
       <path d="M19 12H5M11 6l-6 6 6 6" />
     </svg>
   );
@@ -74,10 +70,7 @@ function CalendarIcon() {
     <svg width="20" height="20" viewBox="0 0 24 24" {...iconProps}>
       <rect x="4" y="5" width="16" height="15" rx="2.5" />
       <path d="M4 10h16M8.5 3v4M15.5 3v4" />
-      <path
-        d="M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 17h.01M12 17h.01"
-        strokeWidth="2.4"
-      />
+      <path d="M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 17h.01M12 17h.01" strokeWidth="2.4" />
     </svg>
   );
 }
@@ -102,13 +95,7 @@ function PinIcon() {
 
 function PersonIcon() {
   return (
-    <svg
-      width="28"
-      height="28"
-      viewBox="0 0 24 24"
-      {...iconProps}
-      strokeWidth="1.6"
-    >
+    <svg width="28" height="28" viewBox="0 0 24 24" {...iconProps} strokeWidth="1.6">
       <circle cx="12" cy="8" r="3.8" />
       <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
     </svg>
@@ -189,11 +176,15 @@ export default function CreateEventPage() {
   const invalidDate = !(new Date(form.start).getTime() > clock);
   const invalidCapacity =
     !Number.isSafeInteger(Number(form.capacity)) || Number(form.capacity) < 1;
-  const issue = validate(form, 1);
+  const place = matchCampusPlace(form.location);
+  const unknownPlace = Boolean(form.location.trim()) && !place;
+  const issue = validate(form, 1) || (unknownPlace ? LOCATION_ISSUE : '');
 
   function review(event) {
     event.preventDefault();
-    const issueNow = validate(form, 1);
+    const issueNow =
+      validate(form, 1) ||
+      (matchCampusPlace(form.location) ? '' : LOCATION_ISSUE);
     if (issueNow) {
       setError(issueNow);
       return;
@@ -379,19 +370,42 @@ export default function CreateEventPage() {
                   list="campus-locations"
                   placeholder="Diana Center Café"
                   required
+                  autoComplete="off"
                   value={form.location}
-                  aria-invalid={touched.location && !form.location.trim()}
+                  aria-describedby="cr-location-status"
+                  aria-invalid={
+                    touched.location && (!form.location.trim() || unknownPlace)
+                  }
                   onBlur={() => mark('location')}
                   onChange={(e) => update('location', e.target.value)}
                 />
               </span>
-              {touched.location && !form.location.trim() && (
-                <small className="cr-field-error">Enter a meeting place.</small>
-              )}
+              <span id="cr-location-status" aria-live="polite">
+                {touched.location && !form.location.trim() && (
+                  <small className="cr-field-error">
+                    Enter a meeting place.
+                  </small>
+                )}
+                {touched.location && unknownPlace && (
+                  <small className="cr-field-error">
+                    We couldn’t find that building on campus. Pick one from the
+                    list, or start with the building name, like “Butler
+                    Library, 2nd floor”.
+                  </small>
+                )}
+                {place && (
+                  <small className="cr-place-ok">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="m5 12.5 4.5 4.5L19 7.5" />
+                    </svg>
+                    {place.name}
+                  </small>
+                )}
+              </span>
             </label>
             <datalist id="campus-locations">
-              {campusLocations.map((place) => (
-                <option key={place} value={place} />
+              {campusPlaceNames.map((name) => (
+                <option key={name} value={name} />
               ))}
             </datalist>
 
