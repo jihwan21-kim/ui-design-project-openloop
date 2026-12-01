@@ -19,6 +19,8 @@ export function validate(form, seats, originalStart) {
   const start = new Date(form.start).getTime();
   if (!Number.isFinite(start) || (form.start !== originalStart && start <= Date.now())) return "Choose a future start time.";
   if (form.end && !(new Date(form.end).getTime() > start)) return "The end time must be after the start.";
-  if (!Number.isSafeInteger(Number(form.capacity)) || Number(form.capacity) < Math.max(1, seats)) return "Capacity must cover everyone already attending.";
+  const capacity = Number(form.capacity);
+  if (!Number.isSafeInteger(capacity) || capacity < 1) return "Enter a positive whole number for capacity.";
+  if (capacity < seats) return "Capacity must cover everyone already attending.";
   return "";
 }

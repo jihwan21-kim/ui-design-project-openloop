@@ -94,6 +94,13 @@ export default function CreateEventPage() {
   const invalidCapacity =
     !Number.isSafeInteger(Number(form.capacity)) || Number(form.capacity) < 1;
   const issue = validate(form, 1);
+
+  function setDuration(minutes) {
+    const start = new Date(form.start).getTime();
+    if (Number.isFinite(start)) {
+      update('end', localDateTime(new Date(start + minutes * 60000)));
+    }
+  }
   function review(event) {
     event.preventDefault();
     const issueNow = validate(form, 1);
@@ -180,6 +187,30 @@ export default function CreateEventPage() {
                 <small className="error">Choose a future date and time.</small>
               )}
             </label>
+            <fieldset className="form-section">
+              <legend>End time (optional)</legend>
+              <label className="form-field">
+                End date and time
+                <input
+                  type="datetime-local"
+                  value={form.end}
+                  onChange={(e) => update('end', e.target.value)}
+                />
+              </label>
+              <div className="choice-group" role="group" aria-label="Meetup duration">
+                {[30, 60, 90].map((minutes) => (
+                  <button
+                    key={minutes}
+                    type="button"
+                    disabled={invalidDate}
+                    onClick={() => setDuration(minutes)}
+                  >
+                    {minutes} min
+                  </button>
+                ))}
+              </div>
+              <small>Choose a start time to use a duration shortcut.</small>
+            </fieldset>
             <label className="form-field">
               Location (required)
               <input
@@ -230,10 +261,16 @@ export default function CreateEventPage() {
               />{' '}
               Show purpose on the public invitation
             </label>
+            {issue && (
+              <p id="meetup-review-hint" className="muted">
+                Before reviewing, resolve this issue: {issue}
+              </p>
+            )}
             <button
               type="submit"
               className="save-button"
               disabled={Boolean(issue)}
+              aria-describedby={issue ? 'meetup-review-hint' : undefined}
             >
               Review &amp; Publish Meetup
             </button>

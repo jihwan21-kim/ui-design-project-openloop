@@ -408,6 +408,12 @@ function Invitation({ eventId }) {
                   hour: 'numeric',
                   minute: '2-digit',
                 }),
+                Ends: form.end && new Date(form.end).toLocaleString(undefined, {
+                  month: 'short',
+                  day: 'numeric',
+                  hour: 'numeric',
+                  minute: '2-digit',
+                }),
                 Location: form.location,
                 'The plan': form.description,
                 'Meetup purpose':
@@ -430,7 +436,21 @@ function Invitation({ eventId }) {
                     }
                   >
                     <dt>{label}</dt>
-                    <dd>{value}</dd>
+                    <dd>
+                      {value}
+                      {eventId && label === 'Location' && (
+                        <>
+                          {' '}
+                          <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(value)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Open in Maps <small>(new tab)</small>
+                          </a>
+                        </>
+                      )}
+                    </dd>
                   </div>
                 ))}
             </dl>
