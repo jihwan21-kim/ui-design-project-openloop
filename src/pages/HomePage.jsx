@@ -15,6 +15,8 @@ import {
   availableEvents,
   formatStart,
 } from '../data/homeEvents.js';
+import heroImage from '../assets/home-hero.jpg';
+import './HomeHero.css';
 
 function ProfileSetupSheet({ dismiss, openProfile }) {
   const ref = useRef(null);
@@ -130,14 +132,14 @@ function Friends({ events, uid, now }) {
         if (active) setNames(result);
       })
       .catch(() => {
-        if (active) setError('Couldn’t load friends. Close and try again.');
+        if (active) setError('Couldn’t load connections. Close and try again.');
       });
     return () => {
       active = false;
     };
   }, [key]);
   if (error) return <p role="alert">{error}</p>;
-  if (!names) return <p role="status">Loading friends…</p>;
+  if (!names) return <p role="status">Loading connections…</p>;
   if (!names.length)
     return <p>People you’ve met at past events will appear here.</p>;
   return (
@@ -146,6 +148,208 @@ function Friends({ events, uid, now }) {
         <li key={ids[index]}>{name}</li>
       ))}
     </ul>
+  );
+}
+
+function CoffeeIcon() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Z" />
+      <path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16" />
+      <path d="M8 3v3M12 3v3" />
+    </svg>
+  );
+}
+
+function ArrowIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M7 17 17 7M9 7h8v8" />
+    </svg>
+  );
+}
+
+function PlusIcon() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="4" y="5" width="16" height="15" rx="2.5" />
+      <path d="M4 10h16M8.5 3v4M15.5 3v4" />
+      <path
+        d="M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 17h.01M12 17h.01"
+        strokeWidth="2.4"
+      />
+    </svg>
+  );
+}
+
+function PeopleIcon() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M3 20a6 6 0 0 1 12 0" />
+      <path d="M15.5 4.7a3.5 3.5 0 0 1 0 6.6M17.5 14.4A6 6 0 0 1 21 20" />
+    </svg>
+  );
+}
+
+function PinIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z" />
+      <circle cx="12" cy="10" r="2.3" />
+    </svg>
+  );
+}
+
+function ChevronIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+// Short label and stripe color for each activity on the event cards.
+const ACTIVITY_STYLE = {
+  Lunch: { label: 'Lunch', color: '#E07A5F' },
+  Coffee: { label: 'Coffee', color: '#A8684A' },
+  Studying: { label: 'Study', color: '#D9A13B' },
+  Library: { label: 'Library', color: '#D9A13B' },
+  'Walk between classes': { label: 'Walk', color: '#3451C7' },
+  'Campus errands': { label: 'Errands', color: '#4F8A5B' },
+};
+
+function activityOf(event) {
+  return event.activity || event.category || '';
+}
+
+// Cache display names so each attendee is only fetched once.
+const nameCache = new Map();
+
+function loadName(id) {
+  if (!nameCache.has(id)) {
+    nameCache.set(
+      id,
+      getDoc(doc(db, 'publicProfiles', id))
+        .then((snapshot) => snapshot.data()?.displayName || '')
+        .catch(() => '')
+    );
+  }
+  return nameCache.get(id);
+}
+
+function Avatars({ ids }) {
+  const shown = ids.slice(0, 3);
+  const key = JSON.stringify(shown);
+  const [initials, setInitials] = useState(() => shown.map(() => ''));
+  useEffect(() => {
+    let active = true;
+    Promise.all(JSON.parse(key).map(loadName)).then((names) => {
+      if (active) {
+        setInitials(names.map((name) => name.trim().charAt(0).toUpperCase()));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [key]);
+  if (!shown.length) return null;
+  return (
+    <span className="hh-avatars" aria-hidden="true">
+      {initials.map((letter, index) => (
+        <span
+          key={shown[index]}
+          className={'hh-avatar hh-avatar-' + (index % 3)}
+        >
+          {letter || '·'}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function isSameDay(a, b) {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
   );
 }
 
@@ -245,43 +449,73 @@ export default function HomePage() {
   );
   const count = Number(setup) + Number(created) + Number(joined);
   const filtered = availableEvents(all, activity, time, now, uid);
+  const plansToday = all.filter(
+    (event) =>
+      event.startsAt &&
+      isSameDay(event.startsAt, now) &&
+      (!event.endsAt || event.endsAt > now)
+  ).length;
+
   function createInvitation() {
     if (setup) navigate('/create');
     else setPanel('setup');
   }
 
   const steps = [
-    ['Set up your profile', 'Start', setup, () => navigate('/profile')],
-    ['Create your first invitation', 'Create', created, createInvitation],
-    [
-      'Join a public event',
-      'Browse',
-      joined,
-      () => {
+    {
+      label: 'Set up your profile',
+      hint: 'Tell the community who you are',
+      done: setup,
+      onClick: () => navigate('/profile'),
+    },
+    {
+      label: 'Create your first invitation',
+      hint: 'Turn a free block into a plan',
+      done: created,
+      onClick: createInvitation,
+    },
+    {
+      label: 'Join a public event',
+      hint: 'Find a plan that fits your day',
+      done: joined,
+      onClick: () => {
         publicSection.current?.scrollIntoView();
         publicSection.current?.focus({ preventScroll: true });
       },
-    ],
+    },
   ];
 
   return (
     <div className="openloop-home">
-      <header>
-        <h1>Short plans with classmates nearby. No group chat needed.</h1>
-        <p>
+      <header className="hh-hero">
+        <p className="hh-eyebrow">Columbia campus</p>
+        <h1>
+          Make space for <em>something spontaneous.</em>
+        </h1>
+        <p className="hh-subtitle">
           {setup
             ? 'Welcome back, ' +
               profile.displayName.trim().split(/\s+/)[0] +
               '.'
             : 'Short plans with classmates nearby. No group chat required.'}
         </p>
-        <div className="home-intro">
-          <span aria-hidden="true">🥪</span>
-          <p>
-            Post a lunch, walk, or study plan. Classmates nearby can join, and
-            the plan closes once it ends.
-          </p>
-        </div>
+        <figure className="hh-image">
+          <img
+            src={heroImage}
+            alt="Three students with coffee and books walking together on campus"
+          />
+          {ready && (
+            <figcaption className="hh-badge">
+              <CoffeeIcon />
+              <span>
+                <strong>
+                  {plansToday} {plansToday === 1 ? 'plan' : 'plans'}
+                </strong>
+                happening today
+              </span>
+            </figcaption>
+          )}
+        </figure>
       </header>
 
       {error && (
@@ -293,70 +527,134 @@ export default function HomePage() {
       {!ready && !error && <p role="status">Loading Home…</p>}
 
       {ready && count < 3 && (
-        <section className="home-checklist">
-          <div className="home-row">
-            <h2>Get started</h2>
-            <span>{count} of 3 done</span>
+        <section className="hh-checklist" aria-labelledby="hh-checklist-title">
+          <div className="hh-checklist-head">
+            <div>
+              <p className="hh-eyebrow">Your first loop</p>
+              <h2 id="hh-checklist-title">Get started</h2>
+            </div>
+            <span className="hh-count" aria-label={count + ' of 3 steps done'}>
+              {count} of 3
+            </span>
           </div>
-          <ol>
-            {steps.map(([label, action, done, onClick], index) => (
-              <li key={label}>
-                <span className="home-step" aria-hidden="true">
-                  {done ? '✓' : index + 1}
+          <ol className="hh-steps">
+            {steps.map((step, index) => (
+              <li key={step.label} className={step.done ? 'hh-done' : ''}>
+                <span className="hh-num" aria-hidden="true">
+                  {step.done ? '✓' : index + 1}
                 </span>
-                <span>{label}</span>
-                <button
-                  className={index === 0 && !done ? 'home-primary' : ''}
-                  disabled={done}
-                  onClick={onClick}
-                >
-                  {done ? 'Done' : action}
-                </button>
+                <span className="hh-text">
+                  <strong>{step.label}</strong>
+                  <span>{step.hint}</span>
+                </span>
+                {step.done ? (
+                  <span className="hh-done-label">Done</span>
+                ) : index === 0 ? (
+                  <button className="hh-start" onClick={step.onClick}>
+                    Start
+                  </button>
+                ) : (
+                  <button
+                    className="hh-arrow"
+                    aria-label={step.label}
+                    onClick={step.onClick}
+                  >
+                    <ArrowIcon />
+                  </button>
+                )}
               </li>
             ))}
           </ol>
         </section>
       )}
 
-      <section>
-        <h2>Quick access</h2>
-        <div className="home-actions">
-          <button disabled={profile === null} onClick={createInvitation}>
-            Create invitation
+      <section className="hh-quick" aria-labelledby="hh-quick-title">
+        <h2 id="hh-quick-title">Quick access</h2>
+        <div className="hh-quick-grid">
+          <button
+            className="hh-tile"
+            disabled={profile === null}
+            onClick={createInvitation}
+          >
+            <span className="hh-tile-icon hh-tile-coral">
+              <PlusIcon />
+            </span>
+            <strong>Create a plan</strong>
+            <span>Invite classmates</span>
           </button>
-          <button onClick={() => navigate('/events')}>My calendar</button>
-          <button disabled={!ready} onClick={() => setPanel('friends')}>
-            Friends
+          <button className="hh-tile" onClick={() => navigate('/events')}>
+            <span className="hh-tile-icon hh-tile-blue">
+              <CalendarIcon />
+            </span>
+            <strong>My calendar</strong>
+            <span>Your upcoming loops</span>
+          </button>
+          <button
+            className="hh-tile"
+            disabled={!ready}
+            onClick={() => setPanel('friends')}
+          >
+            <span className="hh-tile-icon hh-tile-gold">
+              <PeopleIcon />
+            </span>
+            <strong>Connections</strong>
+            <span>People you’ve met</span>
           </button>
         </div>
       </section>
 
-      <section ref={publicSection} tabIndex={-1}>
-        <h2>Public events near you</h2>
-        {state?.notice && <p role="status">{state.notice}</p>}
-        <div className="home-actions">
-          <select
-            aria-label="Activity filter"
-            value={activity}
-            onChange={(e) => setActivity(e.target.value)}
-          >
-            {['All activities', ...activities].map((option) => (
-              <option key={option}>{option}</option>
-            ))}
-          </select>
-          <select
-            aria-label="Time filter"
-            value={time}
-            onChange={(e) => setTime(e.target.value)}
-          >
-            {['Any time', 'Today', 'Tomorrow', 'This week'].map((option) => (
-              <option key={option}>{option}</option>
-            ))}
-          </select>
+      <section
+        ref={publicSection}
+        tabIndex={-1}
+        className="hh-events"
+        aria-labelledby="hh-events-title"
+      >
+        <div className="hh-events-head">
+          <div>
+            <p className="hh-eyebrow">Happening nearby</p>
+            <h2 id="hh-events-title">Open invitations</h2>
+          </div>
+          {filtered.length > 3 && (
+            <button
+              className="hh-see-all"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              {expanded ? 'Show fewer' : 'See all'}
+            </button>
+          )}
+        </div>
+        {state?.notice && (
+          <p className="hh-notice" role="status">
+            {state.notice}
+          </p>
+        )}
+        <div className="hh-filters">
+          <label className="hh-select">
+            <span className="hh-visually-hidden">Activity filter</span>
+            <select
+              value={activity}
+              onChange={(e) => setActivity(e.target.value)}
+            >
+              {['All activities', ...activities].map((option) => (
+                <option key={option}>{option}</option>
+              ))}
+            </select>
+            <ChevronIcon />
+          </label>
+          <label className="hh-select">
+            <span className="hh-visually-hidden">Time filter</span>
+            <select value={time} onChange={(e) => setTime(e.target.value)}>
+              {['Any time', 'Today', 'Tomorrow', 'This week'].map((option) => (
+                <option key={option}>{option}</option>
+              ))}
+            </select>
+            <ChevronIcon />
+          </label>
         </div>
         {ready && !filtered.length && (
-          <p>
-            No events match these filters.{' '}
+          <div className="hh-empty">
+            <p>No events match these filters.</p>
             <button
               onClick={() => {
                 setActivity('All activities');
@@ -366,41 +664,63 @@ export default function HomePage() {
             >
               Clear filters
             </button>
-          </p>
+          </div>
         )}
-        {(expanded ? filtered : filtered.slice(0, 3)).map((event) => (
-          <article className="home-event home-row" key={event.id}>
-            <div>
-              <h3>{event.title}</h3>
-              <p>
-                {[formatStart(event.startsAt, now), event.location]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
-              <small>
-                {event.attendeeIds.length} of {event.capacity} joined
-              </small>
-            </div>
-            <button
-              aria-label={'View ' + event.title}
-              onClick={() => {
-                navigate('/publish/' + encodeURIComponent(event.id), {
-                  state: { from: '/', home: { activity, time, expanded } },
-                });
-              }}
-            >
-              View
-            </button>
-          </article>
-        ))}
-        {filtered.length > 3 && (
-          <button
-            aria-expanded={expanded}
-            onClick={() => setExpanded(!expanded)}
-          >
-            {expanded ? 'Show fewer events' : 'See all public events'}
-          </button>
-        )}
+        <ul className="hh-event-list">
+          {(expanded ? filtered : filtered.slice(0, 3)).map((event) => {
+            const type = activityOf(event);
+            const look = ACTIVITY_STYLE[type] || {
+              label: type,
+              color: '#8A8F9C',
+            };
+            return (
+              <li key={event.id}>
+                <button
+                  className="hh-event"
+                  style={{ '--stripe': look.color }}
+                  aria-label={
+                    'View ' +
+                    event.title +
+                    ', ' +
+                    formatStart(event.startsAt, now) +
+                    ', ' +
+                    event.attendeeIds.length +
+                    ' of ' +
+                    event.capacity +
+                    ' joined'
+                  }
+                  onClick={() => {
+                    navigate('/publish/' + encodeURIComponent(event.id), {
+                      state: { from: '/', home: { activity, time, expanded } },
+                    });
+                  }}
+                >
+                  <span className="hh-event-main">
+                    {look.label && (
+                      <span className="hh-event-type">{look.label}</span>
+                    )}
+                    <strong className="hh-event-title">{event.title}</strong>
+                    <span className="hh-event-time">
+                      {formatStart(event.startsAt, now)}
+                    </span>
+                    {event.location && (
+                      <span className="hh-event-place">
+                        <PinIcon />
+                        {event.location}
+                      </span>
+                    )}
+                  </span>
+                  <span className="hh-event-side">
+                    <Avatars ids={event.attendeeIds} />
+                    <span className="hh-event-count">
+                      {event.attendeeIds.length} of {event.capacity} joined
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       {panel === 'setup' && (
@@ -410,7 +730,7 @@ export default function HomePage() {
         />
       )}
       {panel === 'friends' && (
-        <Dialog title="Friends" close={() => setPanel(null)}>
+        <Dialog title="Connections" close={() => setPanel(null)}>
           <Friends events={all} uid={uid} now={now} />
         </Dialog>
       )}

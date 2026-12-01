@@ -9,29 +9,113 @@ import {
   localDateTime,
   validate,
 } from '../data/invitation.js';
+import './CreateEventPage.css';
 
+const activityOptions = ['Lunch', 'Coffee', 'Walk between classes', 'Studying'];
 const activityLabels = { 'Walk between classes': 'Walk', Studying: 'Study' };
 const campusLocations = ['Diana Center Café', 'Butler Library', 'College Walk'];
+const DESCRIPTION_LIMIT = 160;
 
-function Choices({ legend, options, labels = {}, value, onChange }) {
+// form.start is "YYYY-MM-DDTHH:mm". The page shows date and time as two inputs.
+function splitStart(start) {
+  const [date = '', time = ''] = (start || '').split('T');
+  return { date, time: time.slice(0, 5) };
+}
+
+/* ---------- Icons ---------- */
+
+const iconProps = {
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.8,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': 'true',
+};
+
+function ActivityIcon({ activity }) {
+  if (activity === 'Lunch' || activity === 'Coffee')
+    return (
+      <svg width="20" height="20" viewBox="0 0 24 24" {...iconProps}>
+        <path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Z" />
+        <path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M12 3v3" />
+      </svg>
+    );
+  if (activity === 'Walk between classes')
+    return (
+      <svg width="20" height="20" viewBox="0 0 24 24" {...iconProps}>
+        <circle cx="13" cy="4.5" r="1.8" />
+        <path d="m9 21 2.5-6 2.5 2v4M10 11l2-3 3 2 2 3M11.5 15 10 10l-3 2v3" />
+      </svg>
+    );
   return (
-    <fieldset className="form-section">
-      <legend>{legend} (required)</legend>
-      <div className="choice-group">
-        {options.map((option) => (
-          <button
-            type="button"
-            key={option}
-            aria-pressed={option === value}
-            onClick={() => onChange(option)}
-          >
-            {labels[option] || option}
-          </button>
-        ))}
-      </div>
-    </fieldset>
+    <svg width="20" height="20" viewBox="0 0 24 24" {...iconProps}>
+      <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5v-13ZM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5v-13Z" />
+    </svg>
   );
 }
+
+function BackIcon() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      {...iconProps}
+      strokeWidth="2"
+    >
+      <path d="M19 12H5M11 6l-6 6 6 6" />
+    </svg>
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" {...iconProps}>
+      <rect x="4" y="5" width="16" height="15" rx="2.5" />
+      <path d="M4 10h16M8.5 3v4M15.5 3v4" />
+      <path
+        d="M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 17h.01M12 17h.01"
+        strokeWidth="2.4"
+      />
+    </svg>
+  );
+}
+
+function ClockIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" {...iconProps}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </svg>
+  );
+}
+
+function PinIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" {...iconProps}>
+      <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z" />
+      <circle cx="12" cy="10" r="2.3" />
+    </svg>
+  );
+}
+
+function PersonIcon() {
+  return (
+    <svg
+      width="28"
+      height="28"
+      viewBox="0 0 24 24"
+      {...iconProps}
+      strokeWidth="1.6"
+    >
+      <circle cx="12" cy="8" r="3.8" />
+      <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+    </svg>
+  );
+}
+
+/* ---------- Page ---------- */
 
 export default function CreateEventPage() {
   const navigate = useNavigate();
@@ -39,6 +123,7 @@ export default function CreateEventPage() {
   const [attempt, setAttempt] = useState(0);
   const [draft, setDraft] = useState(null);
   const [form, setForm] = useState(() => eventForm({}));
+  const [when, setWhen] = useState({ date: '', time: '' });
   const [touched, setTouched] = useState({});
   const [error, setError] = useState('');
   const [clock, setClock] = useState(() => Date.now());
@@ -66,8 +151,10 @@ export default function CreateEventPage() {
       const key = 'openloop:draft:' + user.uid;
       const raw = sessionStorage.getItem(key);
       const saved = raw ? JSON.parse(raw) : null;
+      const loaded = { ...eventForm({}), ...saved?.form };
       setDraft({ key, id: saved?.id || doc(collection(db, 'events')).id });
-      setForm({ ...eventForm({}), ...saved?.form });
+      setForm(loaded);
+      setWhen(splitStart(loaded.start));
       setGate('ready');
     }
     load().catch((err) => {
@@ -90,10 +177,20 @@ export default function CreateEventPage() {
     setTouched((previous) => ({ ...previous, [field]: true }));
   }
 
+  function updateWhen(part, value) {
+    const next = { ...when, [part]: value };
+    setWhen(next);
+    update('start', next.date && next.time ? next.date + 'T' + next.time : '');
+  }
+
+  const minStart = localDateTime(
+    new Date((Math.floor(clock / 60000) + 1) * 60000)
+  );
   const invalidDate = !(new Date(form.start).getTime() > clock);
   const invalidCapacity =
     !Number.isSafeInteger(Number(form.capacity)) || Number(form.capacity) < 1;
   const issue = validate(form, 1);
+
   function review(event) {
     event.preventDefault();
     const issueNow = validate(form, 1);
@@ -113,85 +210,183 @@ export default function CreateEventPage() {
   }
 
   return (
-    <section className="create-meetup">
-      <h1>Create a Meetup</h1>
-      {gate === 'loading' && <p role="status">Checking your profile…</p>}
+    <section className="cr-page" aria-labelledby="create-title">
+      <div className="cr-topbar">
+        <span className="cr-topbar-label">New loop</span>
+        <button
+          type="button"
+          className="cr-back"
+          aria-label="Go back"
+          onClick={() => navigate(-1)}
+        >
+          <BackIcon />
+        </button>
+      </div>
+
+      <header className="cr-header">
+        <p className="cr-eyebrow">Create an invitation</p>
+        <h1 id="create-title">What’s the plan?</h1>
+        <p className="cr-subtitle">Turn a free block into an easy meetup.</p>
+      </header>
+
+      {gate === 'loading' && (
+        <p className="cr-status" role="status">
+          Checking your profile…
+        </p>
+      )}
       {error && (
-        <p role="alert" className="error">
+        <p role="alert" className="cr-error">
           {error}
         </p>
       )}
       {gate === 'error' && (
-        <button onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+        <button
+          className="cr-secondary"
+          onClick={() => setAttempt((n) => n + 1)}
+        >
+          Try again
+        </button>
       )}
       {gate === 'profile' && (
-        <>
-          <p>Set up your profile first.</p>
-          <Link to="/profile">Set up profile</Link>
-        </>
+        <div className="cr-gate">
+          <span className="cr-gate-icon">
+            <PersonIcon />
+          </span>
+          <h2>Set up your profile first</h2>
+          <p>
+            A profile gives classmates a little context before they join your
+            invitation.
+          </p>
+          <Link className="cr-primary" to="/profile">
+            Set up profile <span aria-hidden="true">⟶</span>
+          </Link>
+        </div>
       )}
+
       {gate === 'ready' && (
-        <>
-          <p>Turn a free block into an easy plan.</p>
-          <form onSubmit={review} className="create-fields">
-            <Choices
-              legend="Activity"
-              options={['Lunch', 'Coffee', 'Walk between classes', 'Studying']}
-              labels={activityLabels}
-              value={form.activity}
-              onChange={(value) => update('activity', value)}
-            />
-            <label className="form-field">
-              Meetup title (required)
+        <form onSubmit={review} className="cr-form" noValidate>
+          {/* ---------- Activity ---------- */}
+          <fieldset className="cr-block">
+            <legend className="cr-visually-hidden">Activity (required)</legend>
+            <div className="cr-block-head" aria-hidden="true">
+              <div>
+                <h2>Activity</h2>
+                <p>What are you up for?</p>
+              </div>
+              <span className="cr-required">Required</span>
+            </div>
+            <div className="cr-chips cr-chips-4">
+              {activityOptions.map((option) => {
+                const selected = form.activity === option;
+                return (
+                  <button
+                    type="button"
+                    key={option}
+                    className="cr-chip"
+                    aria-pressed={selected}
+                    onClick={() => update('activity', option)}
+                  >
+                    {selected && <ActivityIcon activity={option} />}
+                    {activityLabels[option] || option}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          {/* ---------- Details ---------- */}
+          <div className="cr-block">
+            <label className="cr-field">
+              <span className="cr-label">
+                Meetup title <span className="cr-tag">Required</span>
+              </span>
               <input
                 required
                 value={form.title}
                 placeholder="Lunch near campus"
+                aria-invalid={touched.title && !form.title.trim()}
                 onBlur={() => mark('title')}
                 onChange={(e) => update('title', e.target.value)}
               />
               {touched.title && !form.title.trim() && (
-                <small className="error">Enter a meetup title.</small>
+                <small className="cr-field-error">Enter a meetup title.</small>
               )}
             </label>
-            <label className="form-field">
-              Description (optional)
-              <textarea
-                rows={3}
-                maxLength={160}
-                value={form.description}
-                onChange={(e) => update('description', e.target.value)}
-              />
-              <small>{form.description.length} / 160 characters</small>
+
+            <label className="cr-field">
+              <span className="cr-label">
+                Description <span className="cr-tag">Optional</span>
+              </span>
+              <span className="cr-textarea">
+                <textarea
+                  rows={3}
+                  maxLength={DESCRIPTION_LIMIT}
+                  placeholder="Grab lunch and meet someone new between classes."
+                  value={form.description}
+                  onChange={(e) => update('description', e.target.value)}
+                />
+                <span className="cr-counter" aria-hidden="true">
+                  {form.description.length}/{DESCRIPTION_LIMIT}
+                </span>
+              </span>
             </label>
-            <label className="form-field">
-              Date and time (required)
-              <input
-                type="datetime-local"
-                required
-                min={localDateTime(
-                  new Date((Math.floor(clock / 60000) + 1) * 60000)
-                )}
-                value={form.start}
-                onBlur={() => mark('start')}
-                onChange={(e) => update('start', e.target.value)}
-              />
+
+            <fieldset className="cr-field cr-fieldset">
+              <legend className="cr-label">
+                Date &amp; time <span className="cr-tag">Required</span>
+              </legend>
+              <div className="cr-datetime">
+                <span className="cr-icon-input">
+                  <CalendarIcon />
+                  <input
+                    type="date"
+                    aria-label="Date"
+                    required
+                    min={minStart.slice(0, 10)}
+                    value={when.date}
+                    aria-invalid={touched.start && invalidDate}
+                    onBlur={() => mark('start')}
+                    onChange={(e) => updateWhen('date', e.target.value)}
+                  />
+                </span>
+                <span className="cr-icon-input">
+                  <ClockIcon />
+                  <input
+                    type="time"
+                    aria-label="Time"
+                    required
+                    value={when.time}
+                    aria-invalid={touched.start && invalidDate}
+                    onBlur={() => mark('start')}
+                    onChange={(e) => updateWhen('time', e.target.value)}
+                  />
+                </span>
+              </div>
               {touched.start && invalidDate && (
-                <small className="error">Choose a future date and time.</small>
+                <small className="cr-field-error">
+                  Choose a future date and time.
+                </small>
               )}
-            </label>
-            <label className="form-field">
-              Location (required)
-              <input
-                list="campus-locations"
-                placeholder="Diana Center Café"
-                required
-                value={form.location}
-                onBlur={() => mark('location')}
-                onChange={(e) => update('location', e.target.value)}
-              />
+            </fieldset>
+
+            <label className="cr-field">
+              <span className="cr-label">
+                Location <span className="cr-tag">Required</span>
+              </span>
+              <span className="cr-icon-input">
+                <PinIcon />
+                <input
+                  list="campus-locations"
+                  placeholder="Diana Center Café"
+                  required
+                  value={form.location}
+                  aria-invalid={touched.location && !form.location.trim()}
+                  onBlur={() => mark('location')}
+                  onChange={(e) => update('location', e.target.value)}
+                />
+              </span>
               {touched.location && !form.location.trim() && (
-                <small className="error">Enter a meeting place.</small>
+                <small className="cr-field-error">Enter a meeting place.</small>
               )}
             </label>
             <datalist id="campus-locations">
@@ -199,46 +394,96 @@ export default function CreateEventPage() {
                 <option key={place} value={place} />
               ))}
             </datalist>
-            <label className="form-field">
-              Capacity (required)
-              <input
-                type="number"
-                required
-                min="1"
-                step="1"
-                value={form.capacity}
-                onBlur={() => mark('capacity')}
-                onChange={(e) => update('capacity', e.target.value)}
-              />
-              <small>Group size includes you, the host.</small>
+
+            <label className="cr-field">
+              <span className="cr-label">
+                Group size <span className="cr-tag">Required</span>
+              </span>
+              <span className="cr-suffix-input">
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  step="1"
+                  inputMode="numeric"
+                  value={form.capacity}
+                  aria-describedby="cr-capacity-note"
+                  aria-invalid={touched.capacity && invalidCapacity}
+                  onBlur={() => mark('capacity')}
+                  onChange={(e) => update('capacity', e.target.value)}
+                />
+                <span id="cr-capacity-note" className="cr-suffix">
+                  Including you
+                </span>
+              </span>
               {touched.capacity && invalidCapacity && (
-                <small className="error">Enter a positive whole number.</small>
+                <small className="cr-field-error">
+                  Enter a positive whole number.
+                </small>
               )}
             </label>
-            <Choices
-              legend="Meetup purpose"
-              options={purposes}
-              value={form.purpose}
-              onChange={(value) => update('purpose', value)}
-            />
-            <label className="checkbox-row">
-              <input
-                type="checkbox"
-                role="switch"
-                checked={form.sharePurpose}
-                onChange={(e) => update('sharePurpose', e.target.checked)}
-              />{' '}
-              Show purpose on the public invitation
+          </div>
+
+          {/* ---------- Purpose ---------- */}
+          <fieldset className="cr-block">
+            <legend className="cr-visually-hidden">
+              Meetup purpose (required)
+            </legend>
+            <div className="cr-block-head" aria-hidden="true">
+              <div>
+                <h2>Meetup purpose</h2>
+                <p>Set a shared expectation</p>
+              </div>
+              <span className="cr-required">Required</span>
+            </div>
+            <div className="cr-chips cr-chips-2">
+              {purposes.map((option) => (
+                <button
+                  type="button"
+                  key={option}
+                  className="cr-chip"
+                  aria-pressed={form.purpose === option}
+                  onClick={() => update('purpose', option)}
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
+
+            <label className="cr-switch-row">
+              <span>
+                <strong>Show meetup purpose</strong>
+                <span>
+                  People who see the invitation can see why you’re meeting.
+                  Contact details stay private.
+                </span>
+              </span>
+              <span className="cr-switch">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={form.sharePurpose}
+                  onChange={(e) => update('sharePurpose', e.target.checked)}
+                />
+                <span className="cr-switch-track" aria-hidden="true" />
+              </span>
             </label>
-            <button
-              type="submit"
-              className="save-button"
-              disabled={Boolean(issue)}
-            >
-              Review &amp; Publish Meetup
-            </button>
-          </form>
-        </>
+          </fieldset>
+
+          <button
+            type="submit"
+            className="cr-primary cr-submit"
+            disabled={Boolean(issue)}
+            aria-describedby={issue ? 'cr-submit-hint' : undefined}
+          >
+            Review &amp; publish <span aria-hidden="true">⟶</span>
+          </button>
+          {issue && (
+            <p id="cr-submit-hint" className="cr-hint">
+              {issue}
+            </p>
+          )}
+        </form>
       )}
     </section>
   );
