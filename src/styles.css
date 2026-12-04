@@ -899,6 +899,36 @@ dialog.setup-sheet {
   overflow-wrap: anywhere;
 }
 
+.meetup-location-preview {
+  height: clamp(10rem, 35vw, 14rem);
+  margin-top: 0.55rem;
+  border: 1px solid #d6e1eb;
+  border-radius: 0.65rem;
+  background: #edf3f8;
+  isolation: isolate;
+  overflow-wrap: normal;
+}
+
+.meetup-preview-pin::before {
+  content: '';
+  display: block;
+  box-sizing: border-box;
+  width: 21px;
+  height: 21px;
+  margin: 0 auto;
+  border: 3px solid white;
+  border-radius: 50% 50% 50% 0;
+  background: #204e76;
+  box-shadow: 0 1px 4px #18244066;
+  transform: rotate(-45deg);
+}
+
+.meetup-preview-note {
+  display: block;
+  margin-top: 0.45rem;
+  color: #435668;
+}
+
 .meetup-map-links {
   display: flex;
   flex-wrap: wrap;

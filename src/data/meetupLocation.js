@@ -3,7 +3,11 @@ export const campusCenter = [40.8085, -73.9626];
 export const campusPlaces = [
   { name: 'Butler Library', point: [40.8064, -73.9631] },
   { name: 'Low Memorial Library', point: [40.80833, -73.96194] },
-  { name: 'The Diana Center', point: [40.80986, -73.96297] },
+  {
+    name: 'The Diana Center',
+    aliases: ['Diana Center', 'Diana Center Cafe'],
+    point: [40.80986, -73.96297],
+  },
 ];
 
 // Preserve the existing string field so older events and Firestore rules still work.
@@ -23,7 +27,10 @@ export function locationLabel(location) {
 
 export function locationPoint(location) {
   const name = location.trim();
-  const preset = campusPlaces.find((place) => place.name.toLowerCase() === name.toLowerCase());
+  const normalized = name.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  const preset = campusPlaces.find((place) =>
+    [place.name, ...(place.aliases || [])].some((label) => label.toLowerCase() === normalized)
+  );
   if (preset) return preset.point;
 
   const match = pinSuffix.exec(name) || /^(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)$/.exec(name);

@@ -1,4 +1,5 @@
 import CancelEventDialog from '../components/CancelEventDialog.jsx';
+import MeetupLocationPreview from '../components/MeetupLocationPreview.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getAuth, signInAnonymously } from 'firebase/auth';
@@ -490,9 +491,14 @@ function Invitation({ eventId }) {
               </div>
               <dl className="event-facts">
                 <Detail label="Date & time">{formatSchedule(details, event)}</Detail>
-                <Detail label="Location">
+                <Detail label="Location" wide={Boolean(eventId && details.location)}>
                   {locationLabel(details.location)}
-                  {eventId && details.location && <MeetupDirections location={details.location} />}
+                  {eventId && details.location && (
+                    <>
+                      <MeetupLocationPreview location={details.location} />
+                      <MeetupDirections location={details.location} />
+                    </>
+                  )}
                 </Detail>
                 {details.description && (
                   <Detail label="Description" wide>{details.description}</Detail>

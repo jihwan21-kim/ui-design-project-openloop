@@ -3,6 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { campusCenter, campusPlaces, locationLabel, locationPoint, pinLocation } from '../data/meetupLocation.js';
 import { lookupCampusLocation } from '../data/campusGeocoding.js';
+import { meetupMapTiles } from './meetupMapTiles.js';
 
 function CampusMap({ value, onChange, onPin, descriptionId }) {
   const container = useRef(null);
@@ -28,15 +29,7 @@ function CampusMap({ value, onChange, onPin, descriptionId }) {
     }).setView(campusCenter, 16);
     map.current = instance;
     L.control.attribution({ prefix: false }).addTo(instance);
-    const tiles = L.tileLayer(
-      import.meta.env.VITE_OSM_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        maxZoom: 19,
-        noWrap: true,
-        referrerPolicy: 'strict-origin-when-cross-origin',
-      }
-    ).addTo(instance);
+    const tiles = meetupMapTiles().addTo(instance);
     tiles.on('tileerror', () => setTilesUnavailable(true));
     tiles.on('tileload', () => setTilesUnavailable(false));
     instance.on('click', ({ latlng }) => {
