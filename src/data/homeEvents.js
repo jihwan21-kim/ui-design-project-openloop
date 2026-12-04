@@ -35,6 +35,50 @@ export function availableEvents(events, activity, time, now, uid) {
     .sort((a, b) => a.startsAt - b.startsAt);
 }
 
+const freeBlockTime = new Intl.DateTimeFormat(undefined, {
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+export function freeBlockRange({ date, start, end }) {
+  if (!date || !start || !end) return null;
+
+  const from = Date.parse(date + 'T' + start);
+  const to = Date.parse(date + 'T' + end);
+  return Number.isFinite(from) && Number.isFinite(to) && from < to
+    ? { from, to }
+    : null;
+}
+
+export function recommendedEvents(events, block, interests, now, uid) {
+  const range = freeBlockRange(block);
+  if (!range || !interests.length) return [];
+
+  return availableEvents(events, 'All activities', 'Any time', now, uid).filter(
+    (event) =>
+      event.visibility === 'public' &&
+      event.creatorId !== uid &&
+      !event.attendeeIds.includes(uid) &&
+      interests.includes(event.activity) &&
+      event.startsAt >= range.from &&
+      event.startsAt < range.to
+  );
+}
+
+export function recommendationReason(eventStart, activity, recommendation) {
+  const range = recommendation && freeBlockRange(recommendation);
+  if (
+    !range ||
+    !Number.isFinite(Number(eventStart)) ||
+    eventStart < range.from ||
+    eventStart >= range.to ||
+    activity !== recommendation.activity
+  ) return '';
+
+  const time = freeBlockTime.format(range.from) + '–' + freeBlockTime.format(range.to);
+  return 'Starts during your ' + time + ' free block · Matches your interest in ' + activity;
+}
+
 export function formatStart(start, now) {
   let day = start.toLocaleDateString(undefined, {
     month: 'short',

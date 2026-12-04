@@ -1,5 +1,6 @@
 export const schools = [
   'Columbia College',
+  'Barnard College',
   'School of General Studies',
   'Fu Foundation School of Engineering and Applied Science',
   'Graduate School of Arts and Sciences',
