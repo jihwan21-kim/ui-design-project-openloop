@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import HomePage from './pages/HomePage.jsx';
 import EventsCalendarPage from './pages/EventsCalendarPage.jsx';
@@ -35,7 +36,14 @@ const destinations = [
 
 export default function App() {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
+  const activeDestination = pathname.startsWith('/publish/')
+    ? state?.from === '/' ? '/' : '/events'
+    : pathname;
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   return (
     <>
@@ -44,7 +52,13 @@ export default function App() {
       </a>
 
       <header className="app-header">
-        <div className="app-wordmark">OpenLoop</div>
+        <div className="app-header-inner">
+          <div className="app-wordmark">
+            <span className="app-mark" aria-hidden="true" />
+            OpenLoop
+          </div>
+          <span className="app-campus">Columbia campus</span>
+        </div>
       </header>
 
       <main id="main-content" className="page" tabIndex={-1}>
@@ -69,6 +83,7 @@ export default function App() {
               key={path}
               type="button"
               aria-current={pathname === path ? 'page' : undefined}
+              data-active={activeDestination === path}
               onClick={() => {
                 if (pathname !== path) {
                   navigate(path);
