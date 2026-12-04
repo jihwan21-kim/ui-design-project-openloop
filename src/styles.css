@@ -575,16 +575,6 @@ h1 {
 .invitation h1 {
   margin-top: 1rem;
 }
-.invitation dl {
-  border: 1px solid #d5dce1;
-  padding: 1rem;
-  border-radius: 0.6rem;
-}
-.invitation dl div + div {
-  border-top: 1px solid #d5dce1;
-  margin-top: 0.6rem;
-  padding-top: 0.6rem;
-}
 .invitation dt {
   font-size: 0.85rem;
   color: #435668;
@@ -884,26 +874,11 @@ dialog.setup-sheet {
   color: #21633b;
   margin: 0 0 0.35rem;
 }
-.invitation .event-facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.8rem;
-}
-.invitation .event-facts > div {
-  min-width: 0;
-  margin: 0;
-  padding: 0.85rem;
-  border: 1px solid #d6e1eb;
-  border-radius: 0.75rem;
-  background: #fff;
-  overflow-wrap: anywhere;
-}
-
 .meetup-location-preview {
-  height: clamp(10rem, 35vw, 14rem);
-  margin-top: 0.55rem;
-  border: 1px solid #d6e1eb;
-  border-radius: 0.65rem;
+  height: clamp(10rem, 34vw, 15rem);
+  margin-top: 0.75rem;
+  border: 1px solid var(--ol-line);
+  border-radius: 0.75rem;
   background: #edf3f8;
   isolation: isolate;
   overflow-wrap: normal;
@@ -933,18 +908,19 @@ dialog.setup-sheet {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin-top: 0.55rem;
+  margin-top: 0.65rem;
 }
 
 .meetup-map-links a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 44px;
-  padding: 0.35rem 0.65rem;
-  border: 1px solid #bccdda;
-  border-radius: 0.5rem;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--ol-line);
+  border-radius: 0.6rem;
   background: #f4f8fc;
-  color: #204e76;
+  color: var(--ol-blue-dark);
   font-weight: 650;
   text-decoration: none;
 }
@@ -966,17 +942,9 @@ dialog.setup-sheet {
   cursor: default;
 }
 
-@media (max-width: 360px) {
-  .invitation .event-facts {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 .ol-calendar .choice-group button[aria-pressed='true'] {
   color: white;
   background: #204e76;
-}
-.event-wide {
-  grid-column: 1 / -1;
 }
 .event-activity,
 .event-initial {
@@ -1088,20 +1056,16 @@ dialog.setup-sheet {
 .invitation .event-facts {
   margin: 0;
   padding: 0;
-  gap: 1px;
-  border: 0;
-  border-radius: 0;
-  border-top: 1px solid #d5dce1;
-  background: #d5dce1;
-  grid-auto-flow: dense;
 }
 
 .invitation .event-facts > div {
-  padding: 0.75rem 1rem;
-  background: white;
+  padding: 0.9rem 1rem;
+  border-top: 1px solid var(--ol-line);
+  overflow-wrap: anywhere;
 }
 
 .invitation .event-facts dt {
+  margin-bottom: 0.25rem;
   font-weight: 650;
 }
 
@@ -1161,12 +1125,6 @@ dialog.setup-sheet {
 
 .invitation-feedback {
   margin-bottom: 1rem;
-}
-
-@media (max-width: 24rem) {
-  .invitation .event-facts {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .quick-create-options,
@@ -1527,10 +1485,8 @@ h1 { font-size: clamp(1.9rem, 6.5vw, 2.6rem); }
 }
 .invitation-title h2 { font-size: clamp(1.7rem, 7vw, 2.35rem); font-weight: 820; letter-spacing: -0.06em; }
 .invitation-title .event-activity { background: white; color: var(--ol-blue-dark); font-size: 0.76rem; font-weight: 740; }
-.invitation .event-facts { border-color: var(--ol-line); background: var(--ol-line); }
-.invitation .event-facts > div { padding: 0.8rem 1rem; }
 .invitation .event-facts dt { color: var(--ol-muted); font-size: 0.75rem; }
-.invitation .event-facts dd { font-size: 0.92rem; font-weight: 620; }
+.invitation .event-facts dd { margin: 0; font-size: 0.95rem; font-weight: 620; line-height: 1.45; }
 .invitation-participants { margin: 0.9rem 0; padding: 0.9rem 1rem 0.35rem; }
 .invitation-participants > p { color: var(--ol-muted); }
 .invitation-participants .event-roster li:last-child { border-bottom: 0; }

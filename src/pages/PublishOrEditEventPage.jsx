@@ -50,9 +50,9 @@ function formatSchedule(details, event) {
   return starting + ' – ' + ending;
 }
 
-function Detail({ label, children, wide }) {
+function Detail({ label, children }) {
   return (
-    <div className={wide ? 'event-wide' : undefined}>
+    <div>
       <dt>{label}</dt>
       <dd>{children}</dd>
     </div>
@@ -491,7 +491,7 @@ function Invitation({ eventId }) {
               </div>
               <dl className="event-facts">
                 <Detail label="Date & time">{formatSchedule(details, event)}</Detail>
-                <Detail label="Location" wide={Boolean(eventId && details.location)}>
+                <Detail label="Location">
                   {locationLabel(details.location)}
                   {eventId && details.location && (
                     <>
@@ -501,7 +501,7 @@ function Invitation({ eventId }) {
                   )}
                 </Detail>
                 {details.description && (
-                  <Detail label="Description" wide>{details.description}</Detail>
+                  <Detail label="Description">{details.description}</Detail>
                 )}
                 {details.purpose && <Detail label="Meetup purpose">{details.purpose}</Detail>}
                 {(host || !eventId) && (hostSettings || !eventId) && (
