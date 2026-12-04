@@ -1,5 +1,5 @@
 import CancelEventDialog from '../components/CancelEventDialog.jsx';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getAuth, signInAnonymously } from 'firebase/auth';
 import {
@@ -13,12 +13,60 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase.js';
+import { directionsLinks, locationLabel } from '../data/meetupLocation.js';
 import {
   activities,
   purposes,
   eventForm,
+  invitationCalendar,
   validate,
 } from '../data/invitation.js';
+import { recommendationReason } from '../data/homeEvents.js';
+
+const dateFormat = new Intl.DateTimeFormat(undefined, {
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
+const timeFormat = new Intl.DateTimeFormat(undefined, {
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+function formatSchedule(details, event) {
+  const start = event?.startsAt?.toDate() || new Date(details.start);
+  if (Number.isNaN(start.getTime())) return 'Date and time unavailable';
+
+  const end = event?.endsAt?.toDate() || (details.end && new Date(details.end));
+  const starting = dateFormat.format(start) + ' at ' + timeFormat.format(start);
+  if (!end || Number.isNaN(end.getTime())) return starting;
+
+  const ending =
+    start.toDateString() === end.toDateString()
+      ? timeFormat.format(end)
+      : dateFormat.format(end) + ' at ' + timeFormat.format(end);
+  return starting + ' – ' + ending;
+}
+
+function Detail({ label, children, wide }) {
+  return (
+    <div className={wide ? 'event-wide' : undefined}>
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+function MeetupDirections({ location }) {
+  const { apple, google } = directionsLinks(location);
+  return (
+    <div className="meetup-map-links" role="group" aria-label="Walking directions">
+      <a href={apple} target="_blank" rel="noopener noreferrer">Apple Maps</a>
+      <a href={google} target="_blank" rel="noopener noreferrer">Google Maps</a>
+    </div>
+  );
+}
 
 function Participants({ ids, host, uid }) {
   const [names, setNames] = useState({});
@@ -84,13 +132,19 @@ function Invitation({ eventId }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
-  const savedPurpose = useRef('');
+  const [shareUrl, setShareUrl] = useState('');
   const [draftId, setDraftId] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [hostSettings, setHostSettings] = useState(null);
+  const host = Boolean(event && event.creatorId === uid);
   useEffect(() => {
     let active = true;
     let stop;
     async function load() {
+      setLoaded(false);
+      setLoadError('');
       const auth = getAuth(db.app);
       await auth.authStateReady();
       if (!active) return;
@@ -101,7 +155,7 @@ function Invitation({ eventId }) {
         const draft = JSON.parse(
           sessionStorage.getItem('openloop:draft:' + user.uid) || 'null'
         );
-        if (draft?.id && draft.form) {
+        if (draft?.id && draft.form && draft.readyForReview !== false) {
           setDraftId(draft.id);
           setForm(draft.form);
         }
@@ -111,69 +165,83 @@ function Invitation({ eventId }) {
       const ref = doc(db, 'events', eventId);
       stop = onSnapshot(
         ref,
+        { includeMetadataChanges: true },
         (snapshot) => {
-          if (!active) return;
-          const data = snapshot.data();
-          if (!data) {
-            setEvent(null);
-            setForm(null);
-            setLoaded(true);
-            setError('This invitation is no longer available.');
-            return;
-          }
-          setEvent(data);
+          if (!active || (!snapshot.exists() && snapshot.metadata.fromCache)) return;
+          setEvent(snapshot.data() || null);
           setLoaded(true);
         },
-        (err) => {
+        () => {
           if (active) {
             setEvent(null);
-            setForm(null);
             setLoaded(true);
-            setError(
-              'This invitation could not be opened. It may have been canceled.'
-            );
+            setLoadError('Couldn’t open this invitation. Check your connection or access and try again.');
           }
         }
       );
     }
-    load().catch((err) => {
+    load().catch(() => {
       if (active) {
         setLoaded(true);
-        setError(err.message);
+        setLoadError('Couldn’t load the invitation. Please try again.');
       }
     });
     return () => {
       active = false;
       stop?.();
     };
-  }, [eventId]);
+  }, [eventId, attempt]);
 
   useEffect(() => {
-    if (!event || editing) return;
-    if (event.creatorId !== uid) {
-      setForm(eventForm(event, event.publicPurpose));
-      return;
-    }
-    let active = true;
-    getDoc(doc(db, 'events', eventId, 'host', 'settings'))
-      .then((snap) => {
-        if (active) {
-          savedPurpose.current =
-            snap.data()?.purpose || event.publicPurpose || '';
-          setForm(eventForm(event, savedPurpose.current));
+    if (!host) return;
+    setHostSettings(null);
+    return onSnapshot(
+      doc(db, 'events', eventId, 'host', 'settings'),
+      { includeMetadataChanges: true },
+      (snapshot) => {
+        if (snapshot.exists() || !snapshot.metadata.fromCache) {
+          setHostSettings({ purpose: snapshot.data()?.purpose || '' });
         }
-      })
-      .catch((err) => {
-        if (active) setError(err.message);
-      });
-    return () => {
-      active = false;
-    };
-  }, [event, eventId, editing, uid]);
+      },
+      () => setHostSettings({ error: true })
+    );
+  }, [eventId, host, attempt]);
 
+  const details = event
+    ? eventForm(event, (host && hostSettings?.purpose) || event.publicPurpose)
+    : !eventId && form;
   const ids = event?.attendeeIds || (uid ? [uid] : []);
-  const host = Boolean(event && event.creatorId === uid);
+  const openSpots = Math.max(0, Number(details?.capacity || 0) - ids.length);
   const going = ids.includes(uid);
+  const publicEvent = event?.visibility === 'public';
+  const startDate = event?.startsAt?.toDate();
+  const canExportCalendar = event && (host || going) && startDate;
+  const matchReason = publicEvent && recommendationReason(startDate, event.activity, state?.recommendation);
+
+  const calendarLink = canExportCalendar
+    ? 'data:text/calendar;charset=utf-8,' + encodeURIComponent(invitationCalendar(eventId, event))
+    : '';
+
+  async function copyLink() {
+    const path = '/publish/' + encodeURIComponent(eventId);
+    let url = new URL(path, window.location.origin);
+    if (window.location.hostname.endsWith('.webcontainer.io')) {
+      // The preview host belongs to this WebContainer session.
+      url = new URL(
+        import.meta.env.VITE_STACKBLITZ_PROJECT_URL ||
+          'https://stackblitz.com/github/jihwan21-kim/ui-design-project-openloop'
+      );
+      url.searchParams.set('initialpath', path);
+    }
+    setShareUrl(url.href);
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setStatus('Invitation link copied.');
+    } catch {
+      setStatus('Select and copy the invitation link below.');
+    }
+  }
+
   const started = event?.startsAt?.toMillis() <= now;
   const full = event && ids.length >= event.capacity;
   async function changeRsvp() {
@@ -197,7 +265,7 @@ function Invitation({ eventId }) {
     setError('');
   }
   async function save() {
-    if (eventId && !host) return;
+    if (busy || (eventId && !host)) return;
     const issue = validate(form, ids.length, event && eventForm(event).start);
     if (issue) {
       setError(issue);
@@ -218,7 +286,12 @@ function Invitation({ eventId }) {
           event && form.start === eventForm(event).start
             ? event.startsAt
             : Timestamp.fromDate(new Date(form.start)),
-        endsAt: form.end ? Timestamp.fromDate(new Date(form.end)) : null,
+        endsAt:
+          event && form.end === eventForm(event).end
+            ? event.endsAt ?? null
+            : form.end
+            ? Timestamp.fromDate(new Date(form.end))
+            : null,
         capacity: Number(form.capacity),
         publicPurpose: form.sharePurpose ? form.purpose : '',
       };
@@ -273,19 +346,31 @@ function Invitation({ eventId }) {
           : 'Back to creation'}
       </Link>
 
-      {host && <p className="publication-status">Event is published</p>}
-      <h1>{eventId ? event?.title || 'Event details' : 'Review invitation'}</h1>
-      {error && <p role="alert">{error}</p>}
-      <p role="status">{status}</p>
-      {!form && !error && (
-        <p>
-          {loaded && !eventId
-            ? 'Create a meetup to review it here.'
-            : 'Loading invitation…'}
-        </p>
+      <div className="invitation-heading">
+        <h1>{editing && event ? 'Edit invitation' : eventId ? 'Invitation Details' : 'Review invitation'}</h1>
+        {host && !editing && <span className="publication-status">Published</span>}
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      <p className="invitation-status" role="status">{status}</p>
+      {!loaded && <p role="status">Loading invitation…</p>}
+      {loadError && (
+        <div className="invitation-feedback">
+          <p className="error" role="alert">{loadError}</p>
+          <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+            Try again
+          </button>
+        </div>
       )}
-      {form &&
-        (editing ? (
+      {loaded && !loadError && !details && (
+        <div className="invitation-feedback">
+          <p>{eventId ? 'This invitation is no longer available.' : 'Create a meetup to review it here.'}</p>
+          <Link to={eventId ? back : '/create'}>
+            {eventId ? 'Browse your events' : 'Create a meetup'}
+          </Link>
+        </div>
+      )}
+      {details && !loadError &&
+        (editing && form ? (
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -335,7 +420,7 @@ function Invitation({ eventId }) {
                 Location
                 <input
                   required
-                  value={form.location}
+                  value={locationLabel(form.location)}
                   onChange={(e) => update('location', e.target.value)}
                 />
               </label>
@@ -379,104 +464,130 @@ function Invitation({ eventId }) {
                 />{' '}
                 Show meetup purpose on the public invitation
               </label>
-              <button>{busy ? 'Saving…' : 'Save changes'}</button>
-              <button
-                type="button"
-                onClick={() => {
-                  setForm(eventForm(event, savedPurpose.current));
-                  setEditing(false);
-                  setError('');
-                }}
-              >
-                Discard edits
-              </button>
+              <div className="invitation-actions">
+                <button className="invitation-primary" type="submit">
+                  {busy ? 'Saving…' : 'Save changes'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditing(false);
+                    setError('');
+                  }}
+                >
+                  Discard edits
+                </button>
+              </div>
             </fieldset>
           </form>
         ) : (
           <>
-            <p className="event-activity">{form.activity}</p>
-            <dl className="event-facts">
-              {Object.entries({
-                ...(!eventId && { 'Meetup title': form.title }),
-                Date: new Date(form.start).toLocaleDateString(undefined, {
-                  weekday: 'short',
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric',
-                }),
-                Time: new Date(form.start).toLocaleTimeString(undefined, {
-                  hour: 'numeric',
-                  minute: '2-digit',
-                }),
-                Location: form.location,
-                'The plan': form.description,
-                'Meetup purpose':
-                  host || !eventId ? form.purpose : event?.publicPurpose,
-                Visibility:
-                  host || !eventId
-                    ? form.sharePurpose
-                      ? 'Shared'
-                      : 'Private'
-                    : '',
-              })
-                .filter(([, value]) => value)
-                .map(([label, value]) => (
-                  <div
-                    key={label}
-                    className={
-                      ['Location', 'The plan', 'Meetup title'].includes(label)
-                        ? 'event-wide'
-                        : undefined
-                    }
-                  >
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-            </dl>
-            <h2>Participants</h2>
-            <p>
-              {ids.length} of {form.capacity} joined ·{' '}
-              {Math.max(0, Number(form.capacity) - ids.length)} spots open
-            </p>
-            <Participants ids={ids} host={event?.creatorId || uid} uid={uid} />
-            {host ? (
-              <>
-                <button
-                  disabled={busy}
-                  onClick={() => {
-                    setEditing(true);
-                    setStatus('');
-                  }}
-                >
-                  Edit invitation
-                </button>{' '}
-                <button
-                  disabled={busy}
-                  onClick={() => setCancelTitle(form.title)}
-                >
-                  Cancel invitation
+            {matchReason && <p className="invitation-match">{matchReason}</p>}
+            <div className="invitation-card">
+              <div className="invitation-title">
+                <h2>{details.title}</h2>
+                {details.activity && <span className="event-activity">{details.activity}</span>}
+              </div>
+              <dl className="event-facts">
+                <Detail label="Date & time">{formatSchedule(details, event)}</Detail>
+                <Detail label="Location">
+                  {locationLabel(details.location)}
+                  {eventId && details.location && <MeetupDirections location={details.location} />}
+                </Detail>
+                {details.description && (
+                  <Detail label="Description" wide>{details.description}</Detail>
+                )}
+                {details.purpose && <Detail label="Meetup purpose">{details.purpose}</Detail>}
+                {(host || !eventId) && (hostSettings || !eventId) && (
+                  <Detail label="Purpose visibility">
+                    {details.sharePurpose ? 'Visible on the public invitation' : 'Only visible to the host'}
+                  </Detail>
+                )}
+              </dl>
+            </div>
+            <section className="invitation-participants" aria-labelledby="invitation-participants">
+              <div className="invitation-participant-heading">
+                <h2 id="invitation-participants">Participants</h2>
+                <strong>{ids.length} of {details.capacity} joined</strong>
+              </div>
+              <p>{openSpots === 0 ? 'No spots open' : openSpots + (openSpots === 1 ? ' spot open' : ' spots open')}</p>
+              {Number(details.capacity) > 0 && (
+                <progress aria-hidden="true" className="invitation-capacity"
+                  max={Number(details.capacity)} value={ids.length} />
+              )}
+              <Participants ids={ids} host={event?.creatorId || uid} uid={uid} />
+            </section>
+            {host && hostSettings?.error && (
+              <div className="invitation-feedback">
+                <p className="error" role="alert">Couldn’t load your private meetup settings.</p>
+                <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+                  Try again
                 </button>
-              </>
-            ) : eventId ? (
-              <button
-                disabled={busy || started || (!going && full)}
-                onClick={changeRsvp}
-              >
-                {busy
-                  ? 'Updating RSVP…'
-                  : started
-                  ? 'Event has started'
-                  : going
-                  ? 'Cancel my RSVP'
-                  : full
-                  ? 'Event full'
-                  : 'Join event'}
-              </button>
-            ) : (
-              <button disabled={busy} onClick={save}>
-                {busy ? 'Publishing…' : 'Publish meetup'}
-              </button>
+              </div>
+            )}
+            <div className="invitation-actions">
+              {host ? (
+                <>
+                  <button
+                    className="invitation-primary"
+                    type="button"
+                    disabled={busy || !hostSettings || hostSettings.error}
+                    onClick={() => {
+                      setForm(details);
+                      setEditing(true);
+                      setError('');
+                      setStatus('');
+                    }}
+                  >
+                    Edit event
+                  </button>
+                  <button
+                    className="invitation-danger"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setCancelTitle(details.title)}
+                  >
+                    Cancel event
+                  </button>
+                </>
+              ) : eventId ? (
+                <button
+                  className={going ? undefined : 'invitation-primary'}
+                  type="button"
+                  disabled={busy || started || (!going && full)}
+                  onClick={changeRsvp}
+                >
+                  {busy
+                    ? 'Updating RSVP…'
+                    : started
+                    ? 'Event has started'
+                    : going
+                    ? 'Cancel my RSVP'
+                    : full
+                    ? 'Event full'
+                    : 'Join event'}
+                </button>
+              ) : (
+                <button className="invitation-primary" type="button" disabled={busy} onClick={save}>
+                  {busy ? 'Publishing…' : 'Publish meetup'}
+                </button>
+              )}
+            </div>
+            {(canExportCalendar || publicEvent) && (
+              <div className="invitation-actions invitation-utilities">
+                {calendarLink && (
+                  <a className="invitation-download" href={calendarLink} download="openloop-meetup.ics">
+                    Add to calendar
+                  </a>
+                )}
+                {publicEvent && <button type="button" onClick={copyLink}>Copy link</button>}
+              </div>
+            )}
+            {publicEvent && shareUrl && (
+              <label className="form-field invitation-share-link">
+                Public invitation link
+                <input readOnly value={shareUrl} onFocus={(event) => event.target.select()} />
+              </label>
             )}
           </>
         ))}
@@ -488,7 +599,7 @@ function Invitation({ eventId }) {
           onCanceled={() =>
             navigate(back, {
               replace: true,
-              state: { ...state?.home, notice: 'Invitation canceled.' },
+              state: { ...(fromHome ? state?.home : null), notice: 'Invitation canceled.' },
             })
           }
         />
