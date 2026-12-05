@@ -14,11 +14,11 @@ Please check your own parts in StackBlitz before we merge this into `main`.
 | File | Result |
 | --- | --- |
 | `src/pages/HomePage.jsx`, `HomeHero.css` | Sandy's layout. Jihwan's **Recommended for you** (free block + interest) added as a section above Open invitations, in the same style. Event cards use Ciarrah's `locationLabel`. |
-| `src/pages/CreateEventPage.jsx`, `CreateEventPage.css` | Sandy's layout, plus Jihwan's **draft autosave** (sessionStorage, "Draft saved in this tab"), plus Ciarrah's **optional end time with 30/60/90 min shortcuts** and **map location field** (`MeetupLocationField`). Jihwan's quick-create defaults ("More options", default title/capacity/purpose) were **not** used; all fields stay visible. |
-| `src/pages/EventsCalendarPage.jsx`, `CalendarPage.css` | Sandy's layout, location shown with Ciarrah's `locationLabel`. |
+| `src/pages/CreateEventPage.jsx`, `CreateEventPage.css` | Sandy's layout, plus Jihwan's **draft autosave** (sessionStorage, "Draft saved in this tab"), plus Ciarrah's **optional end time with 30/60/90 min shortcuts** and **map location field** (`MeetupLocationField`). Jihwan’s **More options** and suggested title, group size, and purpose are integrated into this layout. |
+| `src/pages/EventsCalendarPage.jsx`, `CalendarPage.css` | Sandy’s layout, location shown with Ciarrah’s `locationLabel`, and a full-week agenda tied to the week selector. |
 | `src/pages/ProfilePage.jsx`, `ProfilePage.css` | Sandy's layout (Jihwan's heading change is already covered). |
-| `src/pages/PublishOrEditEventPage.jsx` | Jihwan's redesign (card layout, participants bar, Add to calendar `.ics`, Copy link, recommendation reason), plus Ciarrah's Apple/Google Maps directions, location label, and end time. |
-| `src/App.jsx` | Jihwan's header (logo mark, "Columbia campus"), scroll-to-top, active nav tab. |
+| `src/pages/PublishOrEditEventPage.jsx` | Jihwan's redesign (card layout, participants bar, Add to calendar `.ics`, Copy link, recommendation reason), plus Ciarrah’s Apple/Google Maps directions, location label, and end time. Hosts and RSVP guests can record attendance in the browser after the meetup. |
+| `src/App.jsx` | Jihwan's header (logo mark, "Columbia campus"), scroll-to-top, active nav tab, and in-app schedule and location change notices for RSVP guests. |
 | `src/styles.css` | Jihwan's and Ciarrah's changes, merged automatically. |
 | `src/data/homeEvents.js` | Jihwan's recommendation helpers. |
 | `src/data/invitation.js` | Jihwan's `.ics` export plus Ciarrah's clearer capacity messages. |
@@ -34,7 +34,7 @@ Removed: Sandy's text-only building check (`src/data/campusPlaces.js`). The map 
 
 - `npm run build` passes. Vite warns that the JS bundle is over 500 kB (Firebase + Leaflet); this is a warning only.
 - `oxlint` reports no problems.
-- Home, Calendar, Profile, Create, and Review pages load without JavaScript errors. Firebase could not be reached from the machine used for the merge, so data was not tested.
+- Home, Calendar, Profile, Create, and Review pages load without JavaScript errors. Browser tests with the Firebase emulators also cover creation and publishing, recommendation, weekly navigation, RSVP, copied links, calendar downloads, change notices, and attendance.
 
 ## Please test in StackBlitz
 
@@ -47,4 +47,3 @@ Removed: Sandy's text-only building check (`src/data/campusPlaces.js`). The map 
 ## For the team to decide
 
 - **Outside services:** the map loads tiles from OpenStreetMap and looks up place names from NYC and NY State GIS services. The course asks us to get mentor approval for platforms other than StackBlitz and Firebase, so we should confirm this with our mentor.
-- **README:** updated for the merged app. Add the final StackBlitz link where it says `[ADD FINAL STACKBLITZ LINK]`.

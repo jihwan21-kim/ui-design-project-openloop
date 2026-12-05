@@ -1530,3 +1530,31 @@ h1 { font-size: clamp(1.9rem, 6.5vw, 2.6rem); }
   .page { padding-top: 1.65rem; }
   .home-hero { min-height: 16.5rem; }
 }
+
+.meetup-update-notice {
+  align-items: center;
+  background: var(--ol-mist);
+  border: 1px solid #becbe2;
+  border-radius: 0.75rem;
+  color: var(--ol-blue-dark);
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+.meetup-update-notice a {
+  color: inherit;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.meetup-update-notice button {
+  flex-shrink: 0;
+}
+
+.invitation .invitation-attendance button[aria-pressed='true'] {
+  background: var(--ol-blue);
+  color: white;
+}

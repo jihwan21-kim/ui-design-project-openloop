@@ -15,6 +15,18 @@ import './CreateEventPage.css';
 const activityOptions = ['Lunch', 'Coffee', 'Walk between classes', 'Studying'];
 const activityLabels = { 'Walk between classes': 'Walk', Studying: 'Study' };
 const DESCRIPTION_LIMIT = 160;
+
+function quickMeetup(form) {
+  const activity = activityLabels[form.activity] || form.activity;
+  return {
+    ...form,
+    title: form.title.trim() || (activity ? activity + ' near campus' : ''),
+    capacity: form.capacity || '4',
+    purpose: form.purpose || (['Studying', 'Library'].includes(form.activity)
+      ? 'Study together'
+      : 'Casual company'),
+  };
+}
 const DRAFT_STORAGE_ERROR =
   'Couldn’t save your draft in this tab. Check browser storage and try again.';
 
@@ -141,7 +153,7 @@ export default function CreateEventPage() {
       const loaded = { ...eventForm({}), ...saved?.form };
       setDraft({ key, id: saved?.id || doc(collection(db, 'events')).id });
       setForm(loaded);
-      setWhen(splitStart(loaded.start));
+      setWhen(saved?.when || splitStart(loaded.start));
       if (saved?.form) setDraftStatus('Draft restored.');
       setGate('ready');
     }
@@ -159,7 +171,13 @@ export default function CreateEventPage() {
   function storeDraft(nextForm, readyForReview) {
     sessionStorage.setItem(
       draft.key,
-      JSON.stringify({ id: draft.id, form: nextForm, readyForReview })
+      JSON.stringify({
+        id: draft.id,
+        form: nextForm,
+        when,
+        readyForReview,
+        ...(readyForReview ? { reviewForm: quickMeetup(nextForm) } : {}),
+      })
     );
   }
 
@@ -174,7 +192,7 @@ export default function CreateEventPage() {
       setDraftStatus('');
       setDraftError(DRAFT_STORAGE_ERROR);
     }
-  }, [form, gate, draft]);
+  }, [form, when, gate, draft]);
 
   function update(field, value) {
     edited.current = true;
@@ -203,16 +221,17 @@ export default function CreateEventPage() {
     new Date((Math.floor(clock / 60000) + 1) * 60000)
   );
   const invalidDate = !(new Date(form.start).getTime() > clock);
-  const invalidCapacity =
-    !Number.isSafeInteger(Number(form.capacity)) || Number(form.capacity) < 1;
+  const readyForReview = quickMeetup(form);
+  const capacity = Number(readyForReview.capacity);
+  const invalidCapacity = !Number.isSafeInteger(capacity) || capacity < 1;
   const issue = lookingUpLocation
     ? 'Finding the name of your selected location…'
-    : validate(form, 1);
+    : validate(readyForReview, 1);
 
   function review(event) {
     event.preventDefault();
     if (lookingUpLocation) return;
-    const issueNow = validate(form, 1);
+    const issueNow = validate(readyForReview, 1);
     if (issueNow) {
       setError(issueNow);
       return;
@@ -313,41 +332,6 @@ export default function CreateEventPage() {
 
           {/* ---------- Details ---------- */}
           <div className="cr-block">
-            <label className="cr-field">
-              <span className="cr-label">
-                Meetup title <span className="cr-tag">Required</span>
-              </span>
-              <input
-                required
-                value={form.title}
-                placeholder="Lunch near campus"
-                aria-invalid={touched.title && !form.title.trim()}
-                onBlur={() => mark('title')}
-                onChange={(e) => update('title', e.target.value)}
-              />
-              {touched.title && !form.title.trim() && (
-                <small className="cr-field-error">Enter a meetup title.</small>
-              )}
-            </label>
-
-            <label className="cr-field">
-              <span className="cr-label">
-                Description <span className="cr-tag">Optional</span>
-              </span>
-              <span className="cr-textarea">
-                <textarea
-                  rows={3}
-                  maxLength={DESCRIPTION_LIMIT}
-                  placeholder="Grab lunch and meet someone new between classes."
-                  value={form.description}
-                  onChange={(e) => update('description', e.target.value)}
-                />
-                <span className="cr-counter" aria-hidden="true">
-                  {form.description.length}/{DESCRIPTION_LIMIT}
-                </span>
-              </span>
-            </label>
-
             <fieldset className="cr-field cr-fieldset">
               <legend className="cr-label">
                 Date &amp; time <span className="cr-tag">Required</span>
@@ -434,18 +418,54 @@ export default function CreateEventPage() {
               />
             </div>
 
+          </div>
+
+          <details className="cr-block quick-create-options">
+            <summary>More options</summary>
+            <p className="cr-help-small">
+              OpenLoop suggests a title and purpose and sets the group size to 4.
+            </p>
             <label className="cr-field">
               <span className="cr-label">
-                Group size <span className="cr-tag">Required</span>
+                Meetup title
+              </span>
+              <input
+                value={form.title}
+                placeholder={readyForReview.title || 'Choose an activity for a suggested title'}
+                onChange={(e) => update('title', e.target.value)}
+              />
+            </label>
+
+            <label className="cr-field">
+              <span className="cr-label">
+                Description <span className="cr-tag">Optional</span>
+              </span>
+              <span className="cr-textarea">
+                <textarea
+                  rows={3}
+                  maxLength={DESCRIPTION_LIMIT}
+                  placeholder="Grab lunch and meet someone new between classes."
+                  value={form.description}
+                  onChange={(e) => update('description', e.target.value)}
+                />
+                <span className="cr-counter" aria-hidden="true">
+                  {form.description.length}/{DESCRIPTION_LIMIT}
+                </span>
+              </span>
+            </label>
+
+            <label className="cr-field">
+              <span className="cr-label">
+                Group size
               </span>
               <span className="cr-suffix-input">
                 <input
                   type="number"
-                  required
                   min="1"
                   step="1"
                   inputMode="numeric"
                   value={form.capacity}
+                  placeholder="4"
                   aria-describedby="cr-capacity-note"
                   aria-invalid={touched.capacity && invalidCapacity}
                   onBlur={() => mark('capacity')}
@@ -461,53 +481,51 @@ export default function CreateEventPage() {
                 </small>
               )}
             </label>
-          </div>
 
-          {/* ---------- Purpose ---------- */}
-          <fieldset className="cr-block">
-            <legend className="cr-visually-hidden">
-              Meetup purpose (required)
-            </legend>
-            <div className="cr-block-head" aria-hidden="true">
-              <div>
-                <h2>Meetup purpose</h2>
-                <p>Set a shared expectation</p>
+            <fieldset className="cr-field cr-fieldset">
+              <legend className="cr-visually-hidden">
+                Meetup purpose
+              </legend>
+              <div className="cr-block-head" aria-hidden="true">
+                <div>
+                  <h2>Meetup purpose</h2>
+                  <p>Set a shared expectation</p>
+                </div>
               </div>
-              <span className="cr-required">Required</span>
-            </div>
-            <div className="cr-chips cr-chips-2">
-              {purposes.map((option) => (
-                <button
-                  type="button"
-                  key={option}
-                  className="cr-chip"
-                  aria-pressed={form.purpose === option}
-                  onClick={() => update('purpose', option)}
-                >
-                  {option}
-                </button>
-              ))}
-            </div>
+              <div className="cr-chips cr-chips-2">
+                {purposes.map((option) => (
+                  <button
+                    type="button"
+                    key={option}
+                    className="cr-chip"
+                    aria-pressed={readyForReview.purpose === option}
+                    onClick={() => update('purpose', option)}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
 
-            <label className="cr-switch-row">
-              <span>
-                <strong>Show meetup purpose</strong>
+              <label className="cr-switch-row">
                 <span>
-                  People who see the invitation can see why you’re meeting.
-                  Contact details stay private.
+                  <strong>Show meetup purpose</strong>
+                  <span>
+                    People who see the invitation can see why you’re meeting.
+                    Contact details stay private.
+                  </span>
                 </span>
-              </span>
-              <span className="cr-switch">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={form.sharePurpose}
-                  onChange={(e) => update('sharePurpose', e.target.checked)}
-                />
-                <span className="cr-switch-track" aria-hidden="true" />
-              </span>
-            </label>
-          </fieldset>
+                <span className="cr-switch">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={form.sharePurpose}
+                    onChange={(e) => update('sharePurpose', e.target.checked)}
+                  />
+                  <span className="cr-switch-track" aria-hidden="true" />
+                </span>
+              </label>
+            </fieldset>
+          </details>
 
           <button
             type="submit"

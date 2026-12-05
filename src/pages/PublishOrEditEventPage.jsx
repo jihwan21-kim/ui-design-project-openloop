@@ -1,3 +1,4 @@
+import AttendanceConfirmation from '../components/AttendanceConfirmation.jsx';
 import CancelEventDialog from '../components/CancelEventDialog.jsx';
 import MeetupLocationPreview from '../components/MeetupLocationPreview.jsx';
 import { useEffect, useState } from 'react';
@@ -23,6 +24,7 @@ import {
   validate,
 } from '../data/invitation.js';
 import { recommendationReason } from '../data/homeEvents.js';
+import { meetupEndTime } from '../data/meetupUpdates.js';
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
   weekday: 'short',
@@ -158,7 +160,7 @@ function Invitation({ eventId }) {
         );
         if (draft?.id && draft.form && draft.readyForReview !== false) {
           setDraftId(draft.id);
-          setForm(draft.form);
+          setForm(draft.reviewForm || draft.form);
         }
         setLoaded(true);
         return;
@@ -216,6 +218,11 @@ function Invitation({ eventId }) {
   const going = ids.includes(uid);
   const publicEvent = event?.visibility === 'public';
   const startDate = event?.startsAt?.toDate();
+  const startsAt = startDate?.getTime();
+  const ended = meetupEndTime(startsAt, event?.endsAt?.toMillis()) <= now;
+  const attendanceKey = eventId && uid && (host || going) && ended
+    ? 'openloop:attendance:' + uid + ':' + eventId + ':' + startsAt
+    : '';
   const canExportCalendar = event && (host || going) && startDate;
   const matchReason = publicEvent && recommendationReason(startDate, event.activity, state?.recommendation);
 
@@ -226,11 +233,11 @@ function Invitation({ eventId }) {
   async function copyLink() {
     const path = '/publish/' + encodeURIComponent(eventId);
     let url = new URL(path, window.location.origin);
-    if (window.location.hostname.endsWith('.webcontainer.io')) {
+    if (/\.(webcontainer(-api)?|stackblitz)\.io$/.test(window.location.hostname)) {
       // The preview host belongs to this WebContainer session.
       url = new URL(
         import.meta.env.VITE_STACKBLITZ_PROJECT_URL ||
-          'https://stackblitz.com/github/jihwan21-kim/ui-design-project-openloop'
+          'https://stackblitz.com/github/jihwan21-kim/ui-design-project-openloop/tree/merged'
       );
       url.searchParams.set('initialpath', path);
     }
@@ -243,7 +250,7 @@ function Invitation({ eventId }) {
     }
   }
 
-  const started = event?.startsAt?.toMillis() <= now;
+  const started = startsAt <= now;
   const full = event && ids.length >= event.capacity;
   async function changeRsvp() {
     if (!event || host || busy || started || (!going && full)) return;
@@ -523,6 +530,9 @@ function Invitation({ eventId }) {
               )}
               <Participants ids={ids} host={event?.creatorId || uid} uid={uid} />
             </section>
+            {attendanceKey && (
+              <AttendanceConfirmation key={attendanceKey} storageKey={attendanceKey} />
+            )}
             {host && hostSettings?.error && (
               <div className="invitation-feedback">
                 <p className="error" role="alert">Couldn’t load your private meetup settings.</p>
@@ -556,7 +566,7 @@ function Invitation({ eventId }) {
                     Cancel event
                   </button>
                 </>
-              ) : eventId ? (
+              ) : attendanceKey ? null : eventId ? (
                 <button
                   className={going ? undefined : 'invitation-primary'}
                   type="button"

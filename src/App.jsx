@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import MeetupUpdateNotices from './components/MeetupUpdateNotices.jsx';
 import HomePage from './pages/HomePage.jsx';
 import EventsCalendarPage from './pages/EventsCalendarPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
@@ -62,6 +63,7 @@ export default function App() {
       </header>
 
       <main id="main-content" className="page" tabIndex={-1}>
+        <MeetupUpdateNotices />
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/events" element={<EventsCalendarPage />} />

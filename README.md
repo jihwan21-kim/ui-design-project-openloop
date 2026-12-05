@@ -6,7 +6,7 @@ This app covers the main flow for a first-time user: set up a profile, create an
 
 ## Running the app
 
-**On StackBlitz:** open the project link: [ADD FINAL STACKBLITZ LINK]. The app starts on its own in the preview pane.
+Open [OpenLoop on StackBlitz](https://stackblitz.com/github/jihwan21-kim/ui-design-project-openloop/tree/merged). The preview runs the `merged` branch.
 
 **Locally:**
 
@@ -71,15 +71,9 @@ After your first save, a welcome dialog offers **Create your first invitation** 
 
 ### 3. Create an invitation
 
-Open the Create page from Home, Quick access, or **+ New plan** on the Calendar page. Fill in:
+Open the Create page from Home, Quick access, or **+ New plan** on the Calendar page. Choose an activity and enter a date, time, and location. You can set a location by selecting a campus marker, dropping a pin, or typing a place name or address. Use the optional end time or a **30 min**, **60 min**, or **90 min** shortcut.
 
-- **Activity:** Lunch, Coffee, Walk, or Study
-- **Meetup title** and an optional **Description**
-- **Date & time**
-- **End time** (optional): pick a time, or use the **30 min**, **60 min**, or **90 min** shortcut
-- **Location:** tap a campus marker on the map, drop a pin anywhere on the map, or type a place name or address. When you drop a pin, OpenLoop looks up the nearest building or street name.
-- **Group size** (including you)
-- **Meetup purpose**, and whether to show it on the invitation
+Open **More options** to change the suggested title, group size of 4 (including you), and activity-based purpose. You can also add a description and choose whether to show the purpose on the invitation.
 
 Your draft is saved in this browser tab as you type, so a refresh keeps it. **Review & publish** stays disabled until the form is complete, and the line under it says what is missing.
 
@@ -100,12 +94,16 @@ The Invitation page shows the date and time, location, description, purpose, and
 
 Other students open the event from Home and click **Join event**. A guest can click **Cancel my RSVP** later. When the event reaches its group size, it shows **Event full**, and no one else can join. The joined count updates on Home and on each person's calendar.
 
+Guests who RSVP can see an in-app notice when the host changes the time or location of a meetup this browser has already seen. Click the notice to open the updated invitation, or dismiss it. The browser remembers the notice between visits.
+
+After the meetup, hosts and guests who RSVP can open the invitation and record whether they attended. OpenLoop uses one hour after the start if no end time was given. Attendance is saved on the current browser.
+
 ### 7. Calendar
 
 The **Calendar** tab shows events you are hosting (blue, HOSTING) and events you have joined (coral, GOING).
 
 - The week strip shows today in blue. A dot under a date means you have a plan that day.
 - Use **‹** and **›** to change weeks, and **This week** to jump back.
-- **Upcoming** shows today and the next two days. **Past** shows the three days before today.
-- Tap a date to start the list from that day.
+- **Upcoming** and **Past** filter the schedules within the displayed week.
+- Tap a date to see the plans for that day. Tap it again to return to the weekly list.
 - Click a card to open the event.

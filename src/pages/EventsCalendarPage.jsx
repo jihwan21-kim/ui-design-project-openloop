@@ -37,13 +37,6 @@ const ACTIVITY_LABEL = {
   'Campus errands': 'Errands',
 };
 
-function addDays(date, amount) {
-  const next = new Date(date);
-  next.setHours(12, 0, 0, 0);
-  next.setDate(next.getDate() + amount);
-  return next;
-}
-
 function PinIcon() {
   return (
     <svg
@@ -174,26 +167,14 @@ export default function EventsCalendarPage() {
   const weekKeys = days.map(dateValue);
   const todayKey = dateValue(now);
 
-  // The list always shows 3 days.
-  // Upcoming: the start day and the 2 days after it (start = today by default).
-  // Past: the start day and the 2 days before it (start = yesterday by default).
-  // Tapping a day in the strip makes it the start day.
-  const selectedDate = selected ? readDate(selected) : null;
-  const start = selectedDate || addDays(now, period === 'past' ? -1 : 0);
-  const step = period === 'past' ? -1 : 1;
-  const rowDays = [0, 1, 2].map((offset) => addDays(start, offset * step));
-  const rowKeys = rowDays.map(dateValue);
-  const dayByKey = new Map(rowDays.map((day) => [dateValue(day), day]));
-
-  // Without a selected day, Upcoming hides plans that already ended today
-  // and Past hides plans that haven't happened yet. A selected day shows
-  // everything on it.
-  const listed = selectedDate
-    ? allEvents
-    : allEvents.filter((event) => inPeriod(event, now, period));
-  const agenda = listed
-    .filter((event) => rowKeys.includes(dateValue(event.start)))
-    .sort((a, b) => a.start - b.start);
+  const selectedDate = readDate(selected);
+  const selectedDay = selectedDate && weekKeys.includes(selected) ? selectedDate : null;
+  const agendaDays = selectedDay ? [selectedDay] : period === 'past' ? [...days].reverse() : days;
+  const agenda = allEvents.filter((event) =>
+    selectedDay
+      ? dateValue(event.start) === selected
+      : weekKeys.includes(dateValue(event.start)) && inPeriod(event, now, period)
+  );
 
   function moveWeek(delta) {
     const next = new Date(days[0]);
@@ -321,8 +302,8 @@ export default function EventsCalendarPage() {
         </p>
       ) : (
         <ol className="cp-agenda">
-          {rowKeys.map((key) => {
-            const day = dayByKey.get(key);
+          {agendaDays.map((day) => {
+            const key = dateValue(day);
             const items = agenda.filter(
               (event) => dateValue(event.start) === key
             );
