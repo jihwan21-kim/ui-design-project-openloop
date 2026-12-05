@@ -50,33 +50,39 @@ export function freeBlockRange({ date, start, end }) {
     : null;
 }
 
+function fitsFreeBlock(start, end, range) {
+  return start != null && start >= range.from && start < range.to &&
+    (end == null || (end > start && end <= range.to));
+}
+
 export function recommendedEvents(events, block, interests, now, uid) {
   const range = freeBlockRange(block);
   if (!range || !interests.length) return [];
 
+  // Keep chronological order within each group, with confirmed fits first.
   return availableEvents(events, 'All activities', 'Any time', now, uid).filter(
     (event) =>
       event.visibility === 'public' &&
       event.creatorId !== uid &&
       !event.attendeeIds.includes(uid) &&
       interests.includes(event.activity) &&
-      event.startsAt >= range.from &&
-      event.startsAt < range.to
-  );
+      fitsFreeBlock(event.startsAt, event.endsAt, range)
+  ).sort((a, b) => Number(!a.endsAt) - Number(!b.endsAt));
 }
 
-export function recommendationReason(eventStart, activity, recommendation) {
+export function recommendationReason(eventStart, eventEnd, activity, recommendation) {
   const range = recommendation && freeBlockRange(recommendation);
   if (
     !range ||
-    !Number.isFinite(Number(eventStart)) ||
-    eventStart < range.from ||
-    eventStart >= range.to ||
+    !fitsFreeBlock(eventStart, eventEnd, range) ||
     activity !== recommendation.activity
   ) return '';
 
   const time = freeBlockTime.format(range.from) + '–' + freeBlockTime.format(range.to);
-  return 'Starts during your ' + time + ' free block · Matches your interest in ' + activity;
+  const fit = eventEnd
+    ? 'Fits your ' + time + ' free block'
+    : 'Starts during your ' + time + ' free block · End time not set';
+  return fit + ' · Matches your interest in ' + activity;
 }
 
 export function formatStart(start, now) {
@@ -91,4 +97,9 @@ export function formatStart(start, now) {
     ' · ' +
     start.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
   );
+}
+
+export function recommendationSchedule(event, now) {
+  const start = formatStart(event.startsAt, now);
+  return event.endsAt ? start + ' – ' + freeBlockTime.format(event.endsAt) : start + ' · End time not set';
 }

@@ -224,7 +224,9 @@ function Invitation({ eventId }) {
     ? 'openloop:attendance:' + uid + ':' + eventId + ':' + startsAt
     : '';
   const canExportCalendar = event && (host || going) && startDate;
-  const matchReason = publicEvent && recommendationReason(startDate, event.activity, state?.recommendation);
+  const matchReason = publicEvent && recommendationReason(
+    startDate, event.endsAt?.toDate(), event.activity, state?.recommendation
+  );
 
   const calendarLink = canExportCalendar
     ? 'data:text/calendar;charset=utf-8,' + encodeURIComponent(invitationCalendar(eventId, event))

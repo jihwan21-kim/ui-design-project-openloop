@@ -43,7 +43,7 @@ Home starts with a short intro and a **Get started** checklist. The counter on t
 - **My calendar:** opens the Calendar tab.
 - **Connections:** lists people you've met at past meetups.
 
-**Recommended for you** finds meetups that fit your free time. Enter the date, a **From** and **To** time, and an interest (or leave it on "My profile interests"), then click **Find meetups**. The list shows public meetups that start during that block and match the interest. Opening one shows why it was recommended.
+**Recommended for you** finds meetups that fit your free time. Enter the date, a **From** and **To** time, and an interest (or leave it on "My profile interests"), then click **Find meetups**. The list shows matching public meetups that fit entirely within the block, followed by meetups that start in the block and have no end time set. Opening one shows why it was recommended.
 
 **Open invitations** lists public events from other students. Filter them with two menus:
 
@@ -94,7 +94,7 @@ The Invitation page shows the date and time, location, description, purpose, and
 
 Other students open the event from Home and click **Join event**. A guest can click **Cancel my RSVP** later. When the event reaches its group size, it shows **Event full**, and no one else can join. The joined count updates on Home and on each person's calendar.
 
-Guests who RSVP can see an in-app notice when the host changes the time or location of a meetup this browser has already seen. Click the notice to open the updated invitation, or dismiss it. The browser remembers the notice between visits.
+Guests who RSVP can see an in-app notice when the host changes the time or location of a meetup this browser has already seen. New notices show the previous and updated times or locations. Click the notice to open the updated invitation, or dismiss it. The browser remembers the notice between visits.
 
 After the meetup, hosts and guests who RSVP can open the invitation and record whether they attended. OpenLoop uses one hour after the start if no end time was given. Attendance is saved on the current browser.
 

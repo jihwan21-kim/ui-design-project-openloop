@@ -25,11 +25,18 @@ export function updateMeetupNotices(previous, events, uid, now = Date.now()) {
       const time = startsAt !== before.startsAt || endsAt !== before.endsAt;
       const place = location !== before.location;
       if (ongoing && (time || place)) {
-        current.notice = {
-          time: time || Boolean(before.notice?.time),
-          place: place || Boolean(before.notice?.place),
-          changedAt: now,
+        // Keep the schedule from before the first unread edit. Older notices
+        // stored only flags, so their first new edit starts a fresh comparison.
+        const original = before.notice?.before || {
+          startsAt: before.startsAt,
+          endsAt: before.endsAt,
+          location: before.location,
         };
+        const timeChanged = startsAt !== original.startsAt || endsAt !== original.endsAt;
+        const placeChanged = location !== original.location;
+        current.notice = timeChanged || placeChanged
+          ? { before: original, time: timeChanged, place: placeChanged, changedAt: now }
+          : null;
       }
     }
 

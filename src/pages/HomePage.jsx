@@ -16,6 +16,7 @@ import {
   formatStart,
   freeBlockRange,
   recommendedEvents,
+  recommendationSchedule,
 } from '../data/homeEvents.js';
 import { localDateTime } from '../data/invitation.js';
 import { locationLabel } from '../data/meetupLocation.js';
@@ -472,8 +473,6 @@ export default function HomePage() {
       (!event.endsAt || event.endsAt > now)
   ).length;
 
-  // Recommended for you: public meetups that start during a free block
-  // and match one interest (or the interests saved in the profile).
   const profileInterests = Array.isArray(profile?.interests)
     ? profile.interests
     : [];
@@ -513,6 +512,7 @@ export default function HomePage() {
   }
 
   function eventCard(event, recommendation) {
+    const schedule = recommendation ? recommendationSchedule(event, now) : formatStart(event.startsAt, now);
     const type = activityOf(event);
     const look = ACTIVITY_STYLE[type] || { label: type, color: '#8A8F9C' };
     return (
@@ -524,7 +524,7 @@ export default function HomePage() {
             (recommendation ? 'View recommended meetup ' : 'View ') +
             event.title +
             ', ' +
-            formatStart(event.startsAt, now) +
+            schedule +
             ', ' +
             event.attendeeIds.length +
             ' of ' +
@@ -547,7 +547,7 @@ export default function HomePage() {
             {look.label && <span className="hh-event-type">{look.label}</span>}
             <strong className="hh-event-title">{event.title}</strong>
             <span className="hh-event-time">
-              {formatStart(event.startsAt, now)}
+              {schedule}
             </span>
             {event.location && (
               <span className="hh-event-place">
@@ -718,7 +718,7 @@ export default function HomePage() {
         <p className="hh-eyebrow">Fits your schedule</p>
         <h2 id="hh-rec-title">Recommended for you</h2>
         <p className="hh-rec-intro">
-          Tell us when you’re free and we’ll find meetups that start then.
+          Meetups that fit your whole free block appear first. Meetups with no end time appear last.
         </p>
         <form className="hh-rec-form" onSubmit={findRecommendations}>
           <label className="hh-rec-field hh-rec-wide">
